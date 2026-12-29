@@ -12,7 +12,7 @@ export type Cut = {
 
 const plans = new WeakMap<Game, Cut[]>()
 const check = (p: Ply) => /[+#]$/.test(p.move.san)
-const quiet = (p: Ply) => !p.victim && !p.move.promotion && !p.rook && !check(p)
+const quiet = (p: Ply) => !p.sacrifice && !p.victim && !p.move.promotion && !p.rook && !check(p)
 
 // Plan the edit once, on the game's clock. No frame history, timers or random
 // cuts: playback, stepping, a backward seek and an MP4 all hit the same shots.
@@ -20,11 +20,13 @@ export function cutsFor(game: Game) {
   const plan = plans.get(game)
   if (plan) return plan
   const { plies } = game
-  const cuts: Cut[] = [{ kind: 'establish', start: 0, end: plies[0].start, moves: [] }]
+  const firstLeap = plies.find((p) => p.actor.type === 'n')
+  const opening = quiet(plies[0]) ? 1.43 : plies[0].start
+  const cuts: Cut[] = [{ kind: 'establish', start: 0, end: opening, moves: [] }]
   for (let i = 0; i < plies.length; i++) {
     const first = plies[i],
       moves = [first]
-    if (quiet(first)) {
+    if (quiet(first) && i > 0 && first !== firstLeap) {
       // Give a sequence of replies one geography. Save isolated angles for
       // long crossings, charging horses and the lead-up to an exchange.
       const count = cuts.length % 4 === 0 ? 3 : 2
@@ -44,16 +46,27 @@ export function cutsFor(game: Game) {
     const king = check(final)
       ? final.after.find((p) => p.type === 'k' && p.color !== final.actor.color)
       : undefined
-    const response = king ? final.start + (final.end - final.start) * actionFraction(final) : final.end
+    const response =
+      king || final.sacrifice ? final.start + (final.end - final.start) * actionFraction(final) : final.end
     const kind = first.victim
       ? 'duel'
       : moves.length === 1
         ? 'track'
-        : cuts.length % 5 === 0
+        : cuts.length % 5 === 0 && first.actor.type !== 'n'
           ? 'establish'
           : 'formation'
-    cuts.push({ kind, start: first.start, end: response, moves })
-    if (king) {
+    cuts.push({ kind, start: first.index === 0 ? opening : first.start, end: response, moves })
+    if (final.sacrifice) {
+      const queen = final.after.find((a) => a.id === final.actor.id)!
+      cuts.push({
+        kind: 'reaction',
+        start: response,
+        end: final.end,
+        position: final.after,
+        subject: queen,
+        moves: [],
+      })
+    } else if (king) {
       // Cut on the king's reaction. If the king has to move, stay there
       // through the escape so the audience sees the consequence of check.
       const reply = plies[i + 1]

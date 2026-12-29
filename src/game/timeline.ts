@@ -13,6 +13,8 @@ export type Ply = {
   rook?: { actor: Actor; to: Square }
   start: number
   end: number
+  sacrifice: boolean
+  hold: number
   clocks: Partial<Record<Color, string>>
 }
 
@@ -108,8 +110,7 @@ function moveDuration(move: Move, previous: Move | undefined) {
   const base = { p: 1.88, n: 2.55, b: 2.19, r: 2.45, q: 2.21, k: 2.42 }[move.piece]
   const crossing = 0.25 * Math.max(0, reach - 1.2)
   const clash = move.captured ? (reply ? 0.86 : 1.6) : 0
-  const aftermath = move.san.endsWith('#') ? 2.92 : move.san.endsWith('+') ? 1.18 : 0
-  return (castle ? 3.21 : base + crossing + clash) + aftermath + (move.promotion ? 1.94 : 0)
+  return (castle ? 3.21 : base + crossing + clash) + (move.promotion ? 1.94 : 0)
 }
 
 export function readGame(pgn: string): Game {
@@ -144,7 +145,20 @@ export function readGame(pgn: string): Game {
     const before = position
     const plan = planMove(before, move)
     const start = time
-    time = Math.round((time + moveDuration(move, moves[index - 1])) * 100) / 100
+    // Only stage a queen's farewell when her immediate capture is followed
+    // by mate for her side within the next two moves.
+    const last = moves[moves.length - 1],
+      reply = moves[index + 1]
+    const sacrifice =
+      move.piece === 'q' &&
+      move.captured !== 'q' &&
+      reply?.captured === 'q' &&
+      reply.to === move.to &&
+      last.san.endsWith('#') &&
+      last.color === move.color &&
+      moves.length - index <= 5
+    const hold = sacrifice ? 2.27 : move.san.endsWith('#') ? 2.92 : move.san.endsWith('+') ? 1.18 : 0
+    time = Math.round((time + moveDuration(move, moves[index - 1]) + hold) * 100) / 100
     const clock = comments.get(move.after)?.match(/\[%clk (\d+:\d\d:\d\d)(?:\.\d+)?\]/)?.[1]
     if (clock) clocks[move.color] = clock.replace(/^0:/, '')
     else delete clocks[move.color]
@@ -157,6 +171,8 @@ export function readGame(pgn: string): Game {
       ...plan,
       start,
       end: time,
+      sacrifice,
+      hold,
       clocks: { ...clocks },
     }
   })
@@ -182,8 +198,7 @@ export function readGame(pgn: string): Game {
 
 // Timing is expressed against the action, excluding a king's reaction hold.
 export function actionFraction(ply: Ply) {
-  const hold = ply.move.san.endsWith('#') ? 2.92 : ply.move.san.endsWith('+') ? 1.18 : 0
-  return 1 - hold / (ply.end - ply.start)
+  return 1 - ply.hold / (ply.end - ply.start)
 }
 
 export function contactTime(ply: Ply) {

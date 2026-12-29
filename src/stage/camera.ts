@@ -80,15 +80,26 @@ function findLens(cut: Cut, flipped: boolean) {
   const formation = cut.kind === 'formation'
   const reaction = cut.kind === 'reaction'
   const duel = cut.kind === 'duel'
-  const wantedPitch = formation ? (seed % 3 === 0 ? 18 : 32) : reaction ? 5 : duel ? 8 : 9 + (seed % 4) * 4
-  const wantedYaw = reaction ? front : formation ? (seed % 3 === 0 ? 78 : 39) : seed % 2 ? 66 : 111
+  const hero = ply?.index === 0 && !duel
+  const wantedPitch = hero
+    ? 6
+    : formation
+      ? seed % 3 === 0
+        ? 18
+        : 32
+      : reaction
+        ? 5
+        : duel
+          ? 8
+          : 9 + (seed % 4) * 4
+  const wantedYaw = reaction || hero ? front : formation ? (seed % 3 === 0 ? 78 : 39) : seed % 2 ? 66 : 111
   const stride = ply ? boardPoint(ply.move.to).sub(boardPoint(ply.move.from)).normalize() : null
   let best = { score: Infinity, pitch: 0, yaw: 0 }
   for (let deg = 12; deg <= 168; deg += 6) {
     const yaw = radians(deg) + (flipped ? Math.PI : 0)
     const direction = axis(yaw),
       right = side(yaw)
-    const bias = Math.abs(wantedYaw - deg) / (reaction ? 42 : 104)
+    const bias = Math.abs(wantedYaw - deg) / (reaction || hero ? 42 : 104)
     const length = stride ? Math.abs(stride.dot(direction)) : 0
     const profile = duel ? length * length * 5.42 : !formation && !reaction ? length * length * 0.815 : 0
     for (const high of [5, 9, 14, 19, 25, 32, 40, 48, 55]) {
@@ -194,7 +205,7 @@ function compose(cut: Cut, flipped: boolean) {
   }
   // Reserve headroom for every key pose once, then lock the lens. Refitting
   // on each frame would create a distracting pulse on every step and jump.
-  let spanY = formation ? 3.964 : reaction ? 2.506 : duel ? 2.213 : 3.327
+  let spanY = formation ? 3.964 : reaction ? 2.506 : duel ? 2.213 : first?.index === 0 ? 2.31 : 3.167
   let spanX = 0
   function include(position: T.Vector3, height: number, time: number) {
     const { focus, distance, yaw, pitch } = cameraAt(time)
@@ -268,6 +279,8 @@ export function direct(
   camera.updateProjectionMatrix()
   const ply = cut.moves.find((p) => p.start <= time && p.end >= time)
   let sharp = focus
+  if (!ply && cut.moves[0]?.index === 0)
+    sharp = boardPoint(cut.moves[0].move.from, heights[cut.moves[0].actor.type] * 0.661)
   if (ply) {
     const pos = travel(ply, moveProgress(ply, time))
     sharp = new T.Vector3(pos.x, pos.y + heights[ply.actor.type] * 0.661, pos.z)

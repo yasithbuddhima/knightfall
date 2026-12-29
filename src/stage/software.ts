@@ -61,6 +61,7 @@ export class SoftwareRenderer {
   private frame!: ImageData
   private background!: ImageData
   private depth!: Float32Array
+  private frustum = new T.Frustum()
   private view = new T.Matrix4()
   private proj = new T.Matrix4()
   private normalMatrix = new T.Matrix3()
@@ -250,6 +251,7 @@ export class SoftwareRenderer {
     camera.updateMatrixWorld()
     scene.updateMatrixWorld()
     this.view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    this.frustum.setFromProjectionMatrix(this.view)
     this.eye.copy(camera.position)
     const overlays: T.Mesh[] = []
     const opaque: T.Mesh[] = []
@@ -269,7 +271,7 @@ export class SoftwareRenderer {
       }
     }
     scene.traverseVisible((obj) => {
-      if (obj instanceof T.Mesh) {
+      if (obj instanceof T.Mesh && (!obj.frustumCulled || this.frustum.intersectsObject(obj))) {
         if (obj.material.transparent) overlays.push(obj)
         else opaque.push(obj)
       }

@@ -178,7 +178,10 @@ export class Miniature {
     const breath = Math.sin(seconds * rhythm + seed)
     const fidget = Math.sin(seconds * 0.842 + seed * 4.67)
     const curious = pulse((seconds + seed) % 7.5, 0.3, 2.41) * (Math.sin(seed) > 0 ? 1 : -1)
-    const wake = smooth(seconds, 0.24 + (seed % 1) * 0.82, 1.85 + (seed % 1) * 0.58)
+    const awakening = moving && ply.index === 0
+    const wake = awakening
+      ? smooth(seconds, 1.645, 2.503)
+      : smooth(seconds, 0.24 + (seed % 1) * 0.82, 1.85 + (seed % 1) * 0.58)
     const blink = 1 - pulse((seconds + seed) % (3.64 + 0.85 * Math.sin(seed)), 0.022, 0.218)
     const focus = Math.hypot(home.x - scene.focal.x, home.z - scene.focal.z)
     const nearby = active || taken ? 0 : 1 - smooth(focus, 0.98, 3.4)
@@ -196,6 +199,12 @@ export class Miniature {
         ? 1 - smooth(elapsed, 0.065, 0.525)
         : 0
     const checked = worry + relief
+    const goodbye = ply.sacrifice && moving ? smooth(seconds, ply.end - ply.hold, ply.end) : 0
+    const nod = Math.sin(pi * goodbye)
+    const witness =
+      ply.sacrifice && !moving && actor.color === ply.actor.color
+        ? pulse(seconds, ply.end - ply.hold * 0.847, ply.end)
+        : 0
     const commanded =
       type === 'k' && actor.color === ply.actor.color && !active && (check || !!ply.victim || !scene.previous)
     const order = commanded ? pulse(path.t, 0, 0.532) : 0
@@ -235,7 +244,7 @@ export class Miniature {
       y + fall * (1 - fall) * 0.43,
       Math.cos(retreat) * recoil * 0.486,
     )
-    this.figure.rotation.set(0, yaw + tracking * 0.25, 0)
+    this.figure.rotation.set(0, yaw + tracking * 0.25 - 1.048 * nod, 0)
     this.figure.scale.setScalar(size)
 
     // Shoulder and wrist move independently. A guard can intercept the
@@ -285,7 +294,9 @@ export class Miniature {
     this.head.rotation.set(
       (horse ? 0.113 : -0.035) * breath +
         0.05 * fidget +
-        0.28 * (1 - wake) +
+        (awakening ? 0.49 : 0.28) * (1 - wake) +
+        0.271 * nod +
+        0.156 * witness +
         0.23 * bow +
         0.152 * ready +
         0.143 * landing +
@@ -295,12 +306,22 @@ export class Miniature {
         0.106 * salute -
         0.317 * dodge -
         0.293 * recoil,
-      tracking * 0.73 + curious * 0.21 + 0.066 * fidget - 0.291 * windup + 0.313 * hit + 0.275 * flourish,
+      tracking * 0.73 -
+        0.371 * nod +
+        curious * 0.21 +
+        0.066 * fidget -
+        0.291 * windup +
+        0.313 * hit +
+        0.275 * flourish,
       -curious * 0.092 + 0.132 * guard + 0.083 * bow - recoil * 0.364,
     )
     this.eyes.scale.y = Math.max(
       0.001,
-      blink * wake * (1 + 0.393 * guard + 0.328 * checked - 0.801 * bow) * (1 - smooth(fall, 0.01, 0.29)),
+      blink *
+        wake *
+        (1 - smooth(nod, 0.813, 0.985)) *
+        (1 + 0.393 * guard + 0.328 * checked - 0.801 * bow) *
+        (1 - smooth(fall, 0.01, 0.29)),
     )
     this.cape.rotation.set(
       0.084 + 0.042 * breath + 0.531 * run + 0.178 * landing + 0.24 * hit + 0.163 * spell,
@@ -309,7 +330,13 @@ export class Miniature {
     )
     const sweep = { p: 1.18, r: 1.751, n: 0, k: 0.813, q: 1.557, b: 0.88 }[type]
     const raise =
-      1.177 * windup + 0.352 * guard + 0.184 * alert * nearby + 0.822 * order + 0.466 * spell + 0.417 * salute
+      1.177 * windup +
+      0.47 * nod +
+      0.352 * guard +
+      0.184 * alert * nearby +
+      0.822 * order +
+      0.466 * spell +
+      0.417 * salute
     const pitch = -raise - 0.192 * run + 0.216 * stride - 0.056 * breath - 0.364 * hit + 0.51 * bow
     this.right.rotation.set(
       pitch,
@@ -336,13 +363,14 @@ export class Miniature {
         0.421 * windup -
         0.349 * ready +
         0.389 * order +
+        0.288 * nod +
         0.581 * spell +
         0.158 * stride +
         0.512 * guard +
         0.884 * bow +
         0.054 * breath,
       0.15 * stride - 0.284 * hit,
-      0.067 - 0.38 * flourish - 0.413 * windup + 0.296 * hit + 0.207 * guard + 0.073 * fidget,
+      0.067 + 0.916 * nod - 0.38 * flourish - 0.413 * windup + 0.296 * hit + 0.207 * guard + 0.073 * fidget,
     )
 
     for (let i = 0; i < this.legs.children.length; i++) {

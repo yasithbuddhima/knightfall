@@ -63,8 +63,7 @@ function candidates(game: Game) {
   else if (game.result === 'White wins' || game.result === 'Black wins')
     put('bow', last.end - (last.move.san.endsWith('#') ? 2.1 : 1.43), 9)
   for (const ply of plies) {
-    const previous = plies[ply.index - 1],
-      next = plies[ply.index + 1]
+    const previous = plies[ply.index - 1]
     const { actor, move, victim } = ply
     const clash = impactAt(ply)
     if (victim) {
@@ -78,15 +77,7 @@ function candidates(game: Game) {
     if (ply.rook) put('castle', ply.start + 0.29, 5)
     if (actor.type === 'n' && !victim) put('leap', ply.start - 0.32, 3)
     if (actor.type === 'b' && ply.index > 10) put('bishop', ply.start - 0.587, 2)
-    if (
-      actor.type === 'q' &&
-      next?.victim?.id === actor.id &&
-      victim?.type !== 'q' &&
-      last.move.san.endsWith('#') &&
-      last.actor.color === actor.color &&
-      last.index - ply.index <= 4
-    )
-      put('give', ply.start + 0.096, 8)
+    if (ply.sacrifice) put('give', ply.start + 0.096, 8)
   }
   return moments
 }
