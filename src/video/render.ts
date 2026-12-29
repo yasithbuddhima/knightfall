@@ -38,10 +38,13 @@ function captions(ctx: CanvasRenderingContext2D, shot: Shot, line?: string) {
     const box = Math.min(600, ctx.measureText(label).width + 34)
     ctx.fillStyle = '#0d0f1ce0'
     ctx.beginPath()
-    ctx.roundRect(24, 648, box, 48, 11)
+    // Player names can be much longer than SAN. Give them their own line
+    // even when a wide font is substituted on the viewer's device.
+    const top = intro ? 24 : 648
+    ctx.roundRect(24, top, box, 48, 11)
     ctx.fill()
     ctx.fillStyle = '#fff'
-    ctx.fillText(label, 41, 673, box - 34)
+    ctx.fillText(label, 41, top + 25, box - 34)
   }
   if (line) {
     ctx.fillStyle = '#fff7e5'

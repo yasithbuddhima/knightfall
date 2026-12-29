@@ -235,6 +235,17 @@ function compose(cut: Cut, flipped: boolean) {
         include(boardPoint(ply.victim.square), heights[ply.victim.type], time)
       }
     }
+    if (ply.victim) {
+      // On a phone leave the defender room to fall sideways. The helmet
+      // travels beyond the square even when both players fit at contact.
+      const at = ply.start + contactTime(ply) * (ply.end - ply.start) + 0.307
+      const { yaw, focus } = cameraAt(at)
+      const fall = boardPoint(ply.victim.square)
+      const push = fall.clone().sub(boardPoint(ply.move.from)).normalize()
+      fall.addScaledVector(push, 0.37 + 0.86 * heights[ply.victim.type])
+      const extent = Math.abs(side(yaw).dot(fall.sub(focus))) + 0.347
+      spanX = Math.max(spanX, Math.min(2.15 * extent, 1.72 * spanY))
+    }
     if (ply.rook) {
       include(boardPoint(ply.rook.actor.square), heights.r, ply.start)
       include(boardPoint(ply.rook.to), heights.r, ply.end)
