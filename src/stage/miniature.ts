@@ -140,7 +140,7 @@ export class Miniature {
     const facing = Math.atan2(path.dx,path.dz)
     const yaw = Math.atan2(Math.sin(facing-turn),Math.cos(facing-turn))
     const action = smooth(t,.018,.245) * (1-smooth(t,.69,.955))
-    const neutral = type==='n' ? (x<0 ? -.84 : .84) : -.062*x*(turn ? -1 : 1)
+    const neutral = type==='n' ? (x<0 ? (turn ? -1.18 : 1.2) : (turn ? 1.87 : -1.1)) : -.062*x*(turn ? -1 : 1)
     this.figure.rotation.y = turn + T.MathUtils.lerp(neutral,yaw,action) + vanish*1.8
 
     const stride = Math.sin(path.u*4*pi)

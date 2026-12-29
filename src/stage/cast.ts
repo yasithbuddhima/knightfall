@@ -3,8 +3,8 @@ import { Forge, type Point } from './forge'
 
 const palettes = {
   w: {
-    shell: '#fff0d6', plate: '#f8f3e8', steel: '#bdac94', trim: '#ffbf4e', bronze: '#995623',
-    cloak: '#234990', silk: '#467dca', hair: '#e6c093', gem: '#00cfff', eyes: '#ffdb70',
+    shell: '#fff0d6', plate: '#f8f3e8', steel: '#bdac94', trim: '#dc9f43', bronze: '#995623',
+    cloak: '#263275', silk: '#425cbb', hair: '#e6c093', gem: '#53c2ff', eyes: '#ffdb70',
     shadow: '#402b29', base: '#846344',
   },
   b: {

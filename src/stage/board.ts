@@ -53,7 +53,7 @@ function buildTiles() {
   const g = new Forge()
   for (let row=0; row<8; row++) for(let col=0; col<8; col++) {
     const center = [col-3.5, -.057, row-3.5] as const
-    const tint = (row+col)%2 ? '#485773' : '#f3dfbd'
+    const tint = (row+col)%2 ? '#414d68' : '#f3dfbd'
     const w = .476
     g.plate(tint,[[-w,-w],[w,-w],[w,w],[-w,w]],[...center],.076,[-Math.PI/2,0,0],.019)
   }
@@ -71,7 +71,7 @@ function buildTiles() {
 }
 
 function surround() {
-  const gold = '#db9d4e', dark = '#242034', light = '#ffcf75'
+  const gold = '#b78549', dark = '#242034', light = '#e6b979'
   const frame = new Forge()
   frame.box('#14111f',[0,-.32,0],[8.72,.32,8.72])
   frame.box(gold,[0,-.44,0],[8.78,.052,8.78])
