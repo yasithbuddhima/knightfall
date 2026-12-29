@@ -160,12 +160,12 @@ test('preview can ease load on sustained slow frames without degrading a pause o
   assert.equal(frame(16), 1)
 })
 
-test('player POV keeps the same files and ranks facing the viewer on every turn', () => {
+test('fixed POV keeps the same files and ranks facing the viewer on every turn', () => {
   const game = readGame(sample)
   for (const flipped of [false, true]) {
     const camera = new PerspectiveCamera(35, 1, 0.15, 65)
     for (const t of [0, ...game.plies.map((p) => p.end), game.duration]) {
-      direct(camera, 375, 336, 'pov', game, t, flipped)
+      direct(camera, 375, 336, 'fixed', game, t, flipped)
       camera.updateMatrixWorld()
       const point = (x: number, z: number) => new Vector3(x, 0, z).project(camera)
       assert.equal(point(-3.5, 0).x > point(3.5, 0).x, flipped)
@@ -176,4 +176,42 @@ test('player POV keeps the same files and ranks facing the viewer on every turn'
         }
     }
   }
+})
+
+test('moving POV pushes in and follows play without reversing direction or cutting on a reply', () => {
+  const game = readGame(sample)
+  for (const flipped of [false, true])
+    for (const [width, height] of [
+      [1280, 720],
+      [350, 389],
+    ]) {
+      const camera = new PerspectiveCamera(35, 1, 0.15, 65)
+      const watch = (t: number) => {
+        direct(camera, width, height, 'pov', game, t, flipped)
+        camera.updateMatrixWorld()
+        const look = camera.getWorldDirection(new Vector3())
+        assert.ok(Math.abs(look.x) < 1e-6 && (flipped ? look.z : -look.z) > 0.62)
+        return camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse)
+      }
+      const opening = watch(0),
+        wide = camera.zoom
+      const first = watch(3.5)
+      assert.ok(camera.zoom > wide * 1.5)
+      for (const ply of game.plies) {
+        const before = watch(ply.start - 0.0001)
+        const after = watch(ply.start + 0.0001)
+        assert.ok(before.elements.every((v, i) => Math.abs(v - after.elements[i]) < 0.01))
+        for (const fraction of [0, 0.24, 0.38, 0.5, 0.66, 0.82, 1]) {
+          const progress = fraction * (1 - ply.hold / (ply.end - ply.start))
+          const actor = travel(ply, progress)
+          watch(ply.start + progress * (ply.end - ply.start))
+          for (const height of [0, ply.actor.type === 'p' ? 1.12 : 1.8]) {
+            const screen = new Vector3(actor.x, actor.y + height, actor.z).project(camera)
+            assert.ok(Math.max(Math.abs(screen.x), Math.abs(screen.y)) < 1, ply.move.san)
+          }
+        }
+      }
+      assert.deepEqual(watch(game.duration), opening)
+      assert.deepEqual(watch(3.5), first)
+    }
 })

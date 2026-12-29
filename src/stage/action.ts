@@ -2,6 +2,7 @@ import { MathUtils } from 'three'
 import { actionFraction, contactTime, frameAt, type Ply, type Game } from '../game/timeline'
 import { coordinates } from './board'
 
+export const heights = { p: 1.115, n: 1.53, r: 1.324, b: 1.68, k: 1.811, q: 1.631 }
 export const { smoothstep: smooth, lerp: mix, clamp } = MathUtils
 export const pulse = (v: number, from: number, to: number) => Math.sin(Math.PI * smooth(v, from, to))
 export const angle = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - a))

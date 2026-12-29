@@ -84,7 +84,7 @@ export function Player({ replay, game, view, flipped, setView, flip, blocked, st
       className={'panel theater' + (expanded ? ' expanded' : '')}
       aria-label="Replay player"
     >
-      <div className={view === 'pov' ? 'viewport player-pov' : 'viewport'}>
+      <div className={view === 'pov' || view === 'fixed' ? 'viewport player-pov' : 'viewport'}>
         <Viewport
           line={lineAt(audio.beats, time)}
           playing={playing}
@@ -94,12 +94,13 @@ export function Player({ replay, game, view, flipped, setView, flip, blocked, st
           flipped={flipped}
         />
         <div className="camera-menu glass">
-          <Select<'white' | 'black' | 'cinematic' | 'overview'>
+          <Select<'white' | 'black' | 'fixed' | 'cinematic' | 'overview'>
             label="Camera"
             icon={view !== 'overview' ? <Clapperboard size={17} /> : <Grid2X2 size={16} />}
             options={[
               { value: 'white', label: 'White POV' },
               { value: 'black', label: 'Black POV' },
+              { value: 'fixed', label: 'Fixed POV' },
               { value: 'cinematic', label: 'Cinematic' },
               { value: 'overview', label: 'Overview' },
             ]}

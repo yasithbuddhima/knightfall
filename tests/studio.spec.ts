@@ -196,3 +196,13 @@ test('a PGN annotation highlights the move in Black POV and keeps that seat for 
   await button(page, 'Export video').click()
   await expect(page.locator('.film-summary')).toContainText('Player POV · Black side')
 })
+
+test('fixed POV keeps the selected side when switching away from tracking', async ({ page }) => {
+  await button(page, 'Camera, White POV').click()
+  await button(page, 'Black POV').click()
+  await button(page, 'Camera, Black POV').click()
+  await button(page, 'Fixed POV').click()
+  await expect(button(page, 'Flip board')).toHaveAttribute('aria-pressed', 'true')
+  await button(page, 'Export video').click()
+  await expect(page.locator('.film-summary')).toContainText('Fixed POV · Black side')
+})

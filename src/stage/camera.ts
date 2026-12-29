@@ -1,11 +1,12 @@
 import * as T from 'three'
 import { actionFraction, contactTime, type Game, type Ply } from '../game/timeline'
 import { coordinates } from './board'
-import { clamp, impactDirection, mix, movementTime, smooth, travel } from './action'
+import { distance as playerDistance, pitch as playerPitch, playerShot } from './playerCamera'
+import { heights, clamp, impactDirection, mix, movementTime, smooth, travel } from './action'
 import { cutAt, type Cut } from './cuts'
 
 export type Lens = { distance: number; aperture: number; skyX: number; skyY: number; scale: number }
-export type View = 'pov' | 'cinematic' | 'overview'
+export type View = 'pov' | 'fixed' | 'cinematic' | 'overview'
 const radians = T.MathUtils.degToRad
 
 /** Project the edges of the plinth and the back ranks, then fit the board
@@ -30,7 +31,6 @@ function fit(camera: T.PerspectiveCamera, width: number, height: number, wide: b
   return { zoom, x: center.x * zoom, y: center.y * zoom + (wide ? 0.025 : 0.114) }
 }
 
-const heights = { p: 1.115, n: 1.53, r: 1.324, b: 1.68, k: 1.811, q: 1.631 }
 const boardPoint = (square: string, y = 0) => {
   const { x, z } = coordinates(square)
   return new T.Vector3(x, y, z)
@@ -279,15 +279,35 @@ export function direct(
   time: number,
   flipped: boolean,
 ): Lens {
-  // Keep files upright and the entire board readable from the chosen seat.
-  // The move only changes the lighting and square markers in this view.
-  if (view === 'pov') {
+  if (view === 'pov' || view === 'fixed') {
     camera.position.setFromSphericalCoords(22, radians(41), flipped ? Math.PI : 0)
     camera.lookAt(0, 0, 0)
     const box = fit(camera, width, height, false)
-    camera.zoom = box.zoom
-    camera.setViewOffset(width, height, (width * box.x) / 2, (-height * (box.y - 0.065)) / 2, width, height)
-    return { distance: 0, aperture: 0, skyX: 0, skyY: 0, scale: 1 }
+    const last = game.plies[game.plies.length - 1]
+    const push =
+      view === 'fixed'
+        ? 0
+        : smooth(time, 0.48, game.plies[0].start + 0.22) * (1 - smooth(time, last.end, game.duration - 0.25))
+    if (push > 0) {
+      const { center, span } = playerShot(game, time, camera.aspect)
+      center.multiplyScalar(push)
+      const arm = mix(22, playerDistance, push)
+      camera.position
+        .setFromSphericalCoords(arm, mix(radians(41), Math.PI / 2 - playerPitch, push), flipped ? Math.PI : 0)
+        .add(center)
+      camera.lookAt(center)
+      const zoom = (2 * playerDistance * Math.tan(radians(camera.fov) / 2)) / span
+      camera.zoom = box.zoom * Math.pow(zoom / box.zoom, push)
+    } else camera.zoom = box.zoom
+    camera.setViewOffset(
+      width,
+      height,
+      (width * box.x * (1 - push)) / 2,
+      (-height * (box.y - 0.065) * (1 - push)) / 2,
+      width,
+      height,
+    )
+    return { distance: mix(22, playerDistance, push), aperture: 0.58 * push, skyX: 0, skyY: 0, scale: 1 }
   }
   const cut = cutAt(game, time)
   const wide = view === 'overview'
