@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { CinemaRenderer } from './optics'
 import { SoftwareRenderer } from './software'
 import type { Game } from '../game/timeline'
 import { actionAt } from './action'
@@ -26,7 +27,7 @@ function lightStage(scene: T.Scene) {
 }
 
 export class Stage {
-  private renderer: T.WebGLRenderer | SoftwareRenderer
+  private renderer: CinemaRenderer | SoftwareRenderer
   readonly software: boolean
   private scene = new T.Scene()
   private camera = new T.PerspectiveCamera(35, 1, 0.15, 65)
@@ -53,7 +54,7 @@ export class Stage {
       const renderer = new T.WebGLRenderer({ canvas, context, antialias: true, alpha: false })
       renderer.shadowMap.enabled = true
       renderer.shadowMap.type = T.PCFSoftShadowMap
-      this.renderer = renderer
+      this.renderer = new CinemaRenderer(renderer)
     } else {
       this.renderer = new SoftwareRenderer(canvas)
     }
@@ -77,7 +78,7 @@ export class Stage {
 
   resize(width: number, height: number) {
     if (this.width === width && this.height === height) return
-    this.renderer.setSize(width, height, false)
+    this.renderer.setSize(width, height)
     this.width = width
     this.height = height
     // Keep the moon round and the castle visible on tall phones. Give the
@@ -102,7 +103,7 @@ export class Stage {
 
   render({ game, time, view, flipped }: Shot) {
     const action = actionAt(game, time)
-    const { ply, progress, intro } = action
+    const { ply } = action
     for (const model of this.actors.values()) model.root.visible = false
     for (const actor of ply.before) {
       const key = actor.color + actor.id
@@ -115,9 +116,11 @@ export class Stage {
       model.pose(actor, action)
     }
     this.table.orient(flipped)
-    this.effects.update(ply, progress, intro)
-    direct(this.camera, this.width, this.height, view, game, time, flipped)
-    this.renderer.render(this.scene, this.camera)
+    this.effects.update(action, view)
+    const lens = direct(this.camera, this.width, this.height, view, game, time, flipped)
+    this.sky.repeat.set(lens.scale, lens.scale)
+    this.sky.offset.set(lens.skyX, 1 - lens.scale - lens.skyY)
+    this.renderer.render(this.scene, this.camera, lens)
   }
 
   dispose() {

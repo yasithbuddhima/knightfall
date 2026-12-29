@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { SoftwareLens } from './optics'
+import type { Lens } from './camera'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 // On machines without a GPU, a small depth-buffer renderer can be faster than
@@ -54,6 +56,7 @@ const srgb = Uint8Array.from({ length: 4096 }, (_, i) => Math.round(255 * (i / 4
 const tone = (linear: number) => srgb[Math.min(4095, Math.max(0, Math.floor(linear * 4095)))]
 
 export class SoftwareRenderer {
+  private optics = new SoftwareLens()
   private ctx: CanvasRenderingContext2D
   private frame!: ImageData
   private background!: ImageData
@@ -77,13 +80,27 @@ export class SoftwareRenderer {
     this.depth = new Float32Array(width * height)
   }
 
-  private clear(sky: T.Texture) {
+  private clear(sky: T.Texture, lens: Lens) {
     const { width, height } = this.frame
     if (width !== this.background?.width || height !== this.background?.height) {
       const image = sky.image as HTMLCanvasElement
       this.background = image.getContext('2d')!.getImageData(0, 0, width, height)
     }
-    this.frame.data.set(this.background.data)
+    if (lens.scale === 1) this.frame.data.set(this.background.data)
+    else {
+      this.ctx.drawImage(
+        sky.image as HTMLCanvasElement,
+        width * lens.skyX,
+        height * lens.skyY,
+        width * lens.scale,
+        height * lens.scale,
+        0,
+        0,
+        width,
+        height,
+      )
+      this.frame = this.ctx.getImageData(0, 0, width, height)
+    }
     this.depth.fill(0)
   }
 
@@ -228,8 +245,8 @@ export class SoftwareRenderer {
     }
   }
 
-  render(scene: T.Scene, camera: T.PerspectiveCamera) {
-    this.clear(scene.background as T.Texture)
+  render(scene: T.Scene, camera: T.PerspectiveCamera, lens: Lens) {
+    this.clear(scene.background as T.Texture, lens)
     camera.updateMatrixWorld()
     scene.updateMatrixWorld()
     this.view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
@@ -262,6 +279,7 @@ export class SoftwareRenderer {
     opaque.forEach(drawMesh)
     overlays.forEach(drawMesh)
     this.ctx.putImageData(this.frame, 0, 0)
+    this.optics.expose(this.ctx, lens, this.frame, this.depth)
   }
 
   dispose() {

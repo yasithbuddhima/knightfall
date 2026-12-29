@@ -32,15 +32,18 @@ export function travel(ply: Ply, progress: number) {
     if (actor.type === 'q') return p * (1.43 - 0.43 * p)
     return p
   }
+  let stop = 1
   let fraction = stride(u)
   if (thrust) {
     const reach = Math.min(0.93, (actor.type === 'p' ? 0.776 : 0.92) / distance)
     const approach = smooth(t, takeoff, contact - 0.011)
     const advance = smooth(t, contact + 0.105, landing)
-    fraction = stride(approach) * (1 - reach) + advance * reach
+    stop = 1 - reach
+    fraction = stride(approach) * stop + advance * reach
   } else if (move.isEnPassant()) {
     // Stop beside the captured pawn, then take the empty square beyond it.
-    fraction = 0.47 * smooth(t, takeoff, contact) + 0.53 * smooth(t, contact + 0.043, landing)
+    stop = 0.47
+    fraction = stop * smooth(t, takeoff, contact) + (1 - stop) * smooth(t, contact + 0.043, landing)
   }
   const curve = leap ? 0.17 * arch : actor.type === 'q' ? -0.097 * arch : 0
   const lift = leap
@@ -61,6 +64,7 @@ export function travel(ply: Ply, progress: number) {
     dx,
     dz,
     distance,
+    stop,
     t,
     u,
     arch,
@@ -68,6 +72,29 @@ export function travel(ply: Ply, progress: number) {
     contact,
     landing,
   }
+}
+
+// Plant both feet at the clash and at the destination. Each stride is
+// measured in board space, so deceleration doesn't cause skating.
+export function gait(distance: number, walk: number, stop: number, heavy = false) {
+  const length = heavy ? 0.477 : 0.368
+  const approach = Math.max(1, Math.round((stop * distance) / length))
+  const advance = stop === 1 ? 0 : Math.max(1, Math.round(((1 - stop) * distance) / length))
+  const closing = walk > stop
+  const count = closing ? advance : approach
+  const span = closing ? 1 - stop : stop
+  const steps = clamp(((closing ? walk - stop : walk) * count) / span, 0, count)
+  const phase = steps + (closing ? approach : 0)
+  const k = Math.min(count - 1, Math.floor(steps)),
+    u = steps - k
+  const leg = (i: number) => {
+    const swing = (k + (closing ? approach : 0)) % 2 === i
+    const start = k === 0 ? 0 : swing ? -0.5 : 0.5
+    const finish = k === count - 1 ? 0 : swing ? 0.5 : -0.5
+    const shift = mix(start, 1 + finish, swing ? smooth(u, 0, 1) : u) - u
+    return { offset: (shift * distance * span) / count, rise: swing ? Math.sin(u * Math.PI) : 0 }
+  }
+  return { phase, count: approach + advance, leg }
 }
 
 export function actionAt(game: Game, seconds: number) {

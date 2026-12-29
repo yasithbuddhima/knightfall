@@ -3,7 +3,7 @@ import type { Color, PieceSymbol } from 'chess.js'
 import type { Actor } from '../game/timeline'
 import { coordinates } from './board'
 import { sculpt, type Cast } from './cast'
-import { angle, clamp, mix, pulse, smooth, type Action } from './action'
+import { angle, gait, clamp, mix, pulse, smooth, type Action } from './action'
 
 const pi = Math.PI
 
@@ -250,10 +250,9 @@ export class Miniature {
     const landing = pulse(t, path.landing - 0.048, path.landing + 0.163)
     const run = active ? Math.sin(Math.PI * walk) : 0
     const leap = horse && moving ? path.y / 1.26 : 0
-    const steps = 2 * Math.ceil(distance / (type === 'p' ? 0.858 : 1.06))
-    const cycle = Math.PI * steps * walk
+    const feet = gait(distance, walk, castling ? 1 : path.stop, type === 'r')
     const stepping = type === 'p' || type === 'r' || type === 'k'
-    const stride = stepping ? Math.sin(cycle) : 0
+    const stride = stepping ? Math.sin(feet.phase * pi) : 0
     const lean = { p: 0.14, r: 0.227, b: -0.11, k: 0.063, n: -0.11, q: 0.119 }[type]
     const load = ready * (horse ? 0.102 : 0.038) + landing * (horse ? 0.09 : 0.035)
     const lifted = horse ? pulse(t, 0.065, 0.449) : 0
@@ -280,7 +279,7 @@ export class Miniature {
         bow * 0.533 -
         flinch * 0.69 -
         recoil * 1.25,
-      0.118 * stride - 0.41 * flourish + 0.403 * windup - 0.539 * hit + 0.24 * guard + 0.036 * fidget,
+      0.118 * stride - 0.41 * flourish + 0.403 * windup - 0.247 * hit - 0.195 * guard + 0.036 * fidget,
       0.074 * stride + spell * 0.141 - 0.093 * hit + 0.058 * curious - 0.113 * dodge + 0.382 * recoil,
     )
     this.head.rotation.set(
@@ -310,11 +309,11 @@ export class Miniature {
     )
     const sweep = { p: 1.18, r: 1.751, n: 0, k: 0.813, q: 1.557, b: 0.88 }[type]
     const raise =
-      0.87 * windup + 0.352 * guard + 0.184 * alert * nearby + 0.822 * order + 0.466 * spell + 0.417 * salute
+      1.177 * windup + 0.352 * guard + 0.184 * alert * nearby + 0.822 * order + 0.466 * spell + 0.417 * salute
     const pitch = -raise - 0.192 * run + 0.216 * stride - 0.056 * breath - 0.364 * hit + 0.51 * bow
     this.right.rotation.set(
       pitch,
-      0.071 * fidget + 0.51 * windup - 0.579 * hit,
+      0.071 * fidget + 0.305 * windup - 0.282 * hit,
       0.093 + 0.228 * windup + 0.136 * spell + 0.54 * recoil + 0.16 * salute,
     )
     this.left.rotation.set(
@@ -334,7 +333,7 @@ export class Miniature {
     this.sword.rotation.set(
       -pitch +
         hit * sweep -
-        0.859 * windup -
+        0.421 * windup -
         0.349 * ready +
         0.389 * order +
         0.581 * spell +
@@ -361,16 +360,14 @@ export class Miniature {
         foot.rotation.x =
           (fore ? -1 : 1) * lift * (0.778 + 0.232 * side) - 0.429 * paw + 0.26 * landing + recoil
       } else {
-        const plant = Math.sin(cycle) * side
-        const step = stepping ? Math.max(0, plant) : 0
-        const stretch = smooth(walk, 0, 0.043) * (1 - smooth(walk, 0.96, 1))
-        const motion = stepping ? Math.cos(cycle) * side * stretch : 0
+        const { offset, rise } = stepping ? feet.leg(i) : { offset: 0, rise: 0 }
+        const bend = Math.asin(clamp(-offset / 0.31, -0.85, 0.85))
         foot.position.set(
           side * (type === 'r' ? 0.143 : 0.099),
-          0.31 + 0.062 * step,
-          side * 0.026 + 0.083 * motion,
+          0.31 * Math.cos(bend) + 0.089 * rise,
+          side * 0.026,
         )
-        foot.rotation.x = motion * 0.344 + step * 0.15 + 0.11 * guard * side + recoil * 0.526
+        foot.rotation.x = bend + 0.11 * guard * side + recoil * 0.526
       }
     }
     // After the shield gives way, the helmet and weapon tumble at different

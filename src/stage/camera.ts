@@ -4,6 +4,7 @@ import { coordinates } from './board'
 import { clamp, mix, movementTime, smooth, travel } from './action'
 import { cutAt, type Cut } from './cuts'
 
+export type Lens = { distance: number; aperture: number; skyX: number; skyY: number; scale: number }
 export type View = 'cinematic' | 'overview'
 const radians = T.MathUtils.degToRad
 
@@ -89,14 +90,22 @@ function findLens(cut: Cut, flipped: boolean) {
       right = side(yaw)
     const bias = Math.abs(wantedYaw - deg) / (reaction ? 42 : 104)
     const length = stride ? Math.abs(stride.dot(direction)) : 0
-    const profile = duel ? length * length * 3.52 : !formation && !reaction ? length * length * 0.815 : 0
+    const profile = duel ? length * length * 5.42 : !formation && !reaction ? length * length * 0.815 : 0
     for (const high of [5, 9, 14, 19, 25, 32, 40, 48, 55]) {
       const pitch = radians(high)
       let score = bias + profile + Math.abs(wantedPitch - high) / (formation ? 14 : 20)
       if (score >= best.score) continue
       for (const { offset, height, priority } of lines) {
         const depth = direction.dot(offset)
-        if (depth < 0.08) continue
+        if (depth < 0.08) {
+          // Avoid merging a face immediately behind the clash into the
+          // silhouette of a fighter, even though it cannot block the shot.
+          if (duel && depth < -0.15 && depth > -1.58) {
+            const separation = Math.hypot(right.dot(offset), depth * Math.sin(pitch))
+            score += 0.73 * (1 - smooth(separation, 0.169, 0.682))
+          }
+          continue
+        }
         const visible = height - depth * Math.tan(pitch)
         if (visible <= 0.18) continue
         const lateral = Math.abs(right.dot(offset))
@@ -233,7 +242,7 @@ export function direct(
   game: Game,
   time: number,
   flipped: boolean,
-) {
+): Lens {
   const cut = cutAt(game, time)
   const wide = view === 'overview'
   if (wide || cut.kind === 'establish') {
@@ -245,7 +254,7 @@ export function direct(
     const box = fit(camera, width, height, wide)
     camera.zoom = box.zoom * (1 + glide * 0.071)
     camera.setViewOffset(width, height, (width * box.x) / 2, (-height * box.y) / 2, width, height)
-    return
+    return { distance: 0, aperture: 0, skyX: 0, skyY: 0, scale: 1 }
   }
   const cache = rails[Number(flipped)]
   if (!cache.has(cut)) cache.set(cut, compose(cut, flipped))
@@ -257,4 +266,32 @@ export function direct(
   camera.lookAt(focus)
   camera.zoom = (2 * base * Math.tan(radians(camera.fov) / 2)) / Math.max(spanX / camera.aspect, spanY)
   camera.updateProjectionMatrix()
+  const ply = cut.moves.find((p) => p.start <= time && p.end >= time)
+  let sharp = focus
+  if (ply) {
+    const pos = travel(ply, moveProgress(ply, time))
+    sharp = new T.Vector3(pos.x, pos.y + heights[ply.actor.type] * 0.661, pos.z)
+    if (ply.victim)
+      sharp.lerp(
+        boardPoint(ply.victim.square, heights[ply.victim.type] * 0.62),
+        0.451 * smooth(pos.t, 0.22, 0.386) * (1 - smooth(pos.t, 0.484, 0.687)),
+      )
+  }
+  // Pull focus gradually between actors when there's no edit.
+  if (cut.kind === 'formation') {
+    for (let i = 1; i < cut.moves.length; i++) {
+      const p = cut.moves[i],
+        last = cut.moves[i - 1]
+      if (Math.abs(time - p.start) < 0.37) {
+        const prev = boardPoint(last.move.to, heights[last.actor.type] * 0.661)
+        const next = boardPoint(p.move.from, heights[p.actor.type] * 0.661)
+        sharp = prev.lerp(next, smooth(time, p.start - 0.37, p.start + 0.37))
+      }
+    }
+  }
+  const depth = sharp.clone().sub(camera.position).dot(camera.getWorldDirection(new T.Vector3()))
+  const scale = cut.kind === 'formation' ? 0.82 : 0.63
+  const skyX = (1 - scale) * (0.5 - 0.49 * Math.cos(yaw))
+  const skyY = (1 - scale) * smooth(pitch, 0.074, 0.658) * 0.813
+  return { distance: depth, aperture: cut.kind === 'formation' ? 0.56 : 1, skyX, skyY, scale }
 }
