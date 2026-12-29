@@ -79,7 +79,7 @@ export function scoreFor(game: Game, speed: number, story: boolean) {
       add('boot', impact + 0.028, 0.426, pitch * 0.698)
       add(type === 'n' ? 'crash' : 'shards', impact + 0.18, 0.482, 0.816 * pitch)
     }
-    if (ply.move.promotion) add('gust', ply.start + length * 0.541, 0.52, 0.79)
+    if (ply.move.promotion) add('gust', ply.start + (length - ply.hold) * 0.541, 0.52, 0.79)
   }
   return { duration, beats, cues: cues.sort((a, b) => a.start - b.start) }
 }

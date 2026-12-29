@@ -148,7 +148,7 @@ export class Miniature {
     const active = moving || castling
     const t = active ? path.t : 0
     const after = active ? ply.after.find((a) => a.id === actor.id)! : actor
-    const promoted = moving && move.promotion && progress >= 0.731
+    const promoted = moving && move.promotion && scene.acting >= 0.731
     const type = promoted ? move.promotion! : actor.type
     const horse = type === 'n'
     const fall = taken ? clamp(sinceImpact / 0.86, 0, 1) : 0
@@ -216,9 +216,9 @@ export class Miniature {
     const flinch = guard * 0.18 + nearby * alert * 0.1 + dodge * 0.224
     const shatter = smooth(fall, 0.39, 1)
     const recoil = 1 - (1 - fall) ** 3
-    const transform = moving && move.promotion ? 1 - pulse(progress, 0.634, 0.828) * 0.98 : 1
+    const transform = moving && move.promotion ? 1 - pulse(scene.acting, 0.634, 0.828) * 0.98 : 1
     const size = (1 - shatter) * transform
-    const retreat = Math.atan2(home.x - scene.incoming.x, home.z - scene.incoming.z)
+    const retreat = Math.atan2(scene.hit.dx, scene.hit.dz)
     const travelYaw = castling ? Math.atan2(-path.dx, 0) : Math.atan2(path.dx, path.dz)
     const from = stance(actor, actor.square)
     const to = stance(after, after.square)

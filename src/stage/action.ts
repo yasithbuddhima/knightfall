@@ -97,6 +97,17 @@ export function gait(distance: number, walk: number, stop: number, heavy = false
   return { phase, count: approach + advance, leg }
 }
 
+// En passant is the one encounter where the attack is made across the
+// direction of travel. Camera, defender, sparks and recoil share this vector.
+export function impactDirection(ply: Ply) {
+  const from = ply.move.isEnPassant() ? travel(ply, contactTime(ply)) : coordinates(ply.move.from)
+  const to = coordinates(ply.victim?.square ?? ply.move.to)
+  const dx = to.x - from.x,
+    dz = to.z - from.z
+  const length = Math.hypot(dx, dz)
+  return { dx: dx / length, dz: dz / length }
+}
+
 export function actionAt(game: Game, seconds: number) {
   const frame = frameAt(game, seconds)
   const { ply, progress } = frame
@@ -123,6 +134,8 @@ export function actionAt(game: Game, seconds: number) {
     seconds,
     elapsed,
     sinceImpact,
+    hit: impactDirection(ply),
+    acting: clamp(progress / actionFraction(ply), 0, 1),
     path,
     check,
     mate,

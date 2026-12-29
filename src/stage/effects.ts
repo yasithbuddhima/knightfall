@@ -79,8 +79,8 @@ export class Effects {
     const magic = ply.actor.type === 'b' || ply.actor.type === 'q'
     const leap = ply.actor.type === 'n'
     const strike = !!ply.victim
-    const flare = !!ply.move.promotion && progress > 0.607
-    const age = flare ? (progress - 0.731) * (ply.end - ply.start) : sinceImpact
+    const flare = !!ply.move.promotion && scene.acting > 0.607
+    const age = flare ? (scene.acting - 0.731) * (ply.end - ply.start - ply.hold) : sinceImpact
     const hot = smooth(age, -0.165, 0.049) * (1 - smooth(age, 0.06, 0.372))
     this.origin.visible = this.destination.visible = !intro && !cinematic
     this.origin.position.set(a.x, 0.005, a.z)
@@ -125,7 +125,8 @@ export class Effects {
         const cycle = (seconds * 0.834 + noise(i + 31)) % 1
         const turn = cycle * tau + i * 2.4
         const dist = (flare ? 0.35 : 0.264) + 0.161 * cycle
-        const s = (flare ? 0.042 * pulse(progress, 0.593, 1) : 0.021 * path.arch) * Math.sin(cycle * Math.PI)
+        const s =
+          (flare ? 0.042 * pulse(scene.acting, 0.593, 1) : 0.021 * path.arch) * Math.sin(cycle * Math.PI)
         shard.position.set(
           path.x + Math.sin(turn) * dist,
           (flare ? 1.86 : 0.857) * cycle,
@@ -144,8 +145,7 @@ export class Effects {
     this.sparks.visible = !intro && (strike || leap || flare) && age >= 0 && age < 0.89
     this.chips.visible = this.sparks.visible && strike && !flare
     if (!this.sparks.visible) return
-    const dx = (c.x - a.x) / Math.hypot(c.x - a.x, c.z - a.z)
-    const dz = (c.z - a.z) / Math.hypot(c.x - a.x, c.z - a.z)
+    const { dx, dz } = scene.hit
     this.chips.material.color.set(bright ? 0x75629d : 0xe8c697)
     this.sparks.material.color.set(magic && !bright ? 0xf1a1ff : 0xffd58b)
     for (const cloud of [this.sparks, this.chips]) {

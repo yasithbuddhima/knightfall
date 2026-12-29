@@ -1,7 +1,7 @@
 import * as T from 'three'
-import { contactTime, type Game, type Ply } from '../game/timeline'
+import { actionFraction, contactTime, type Game, type Ply } from '../game/timeline'
 import { coordinates } from './board'
-import { clamp, mix, movementTime, smooth, travel } from './action'
+import { clamp, impactDirection, mix, movementTime, smooth, travel } from './action'
 import { cutAt, type Cut } from './cuts'
 
 export type Lens = { distance: number; aperture: number; skyX: number; skyY: number; scale: number }
@@ -81,26 +81,38 @@ function findLens(cut: Cut, flipped: boolean) {
   const reaction = cut.kind === 'reaction'
   const duel = cut.kind === 'duel'
   const hero = ply?.index === 0 && !duel
-  const wantedPitch = hero
-    ? 6
-    : formation
-      ? seed % 3 === 0
-        ? 18
-        : 32
-      : reaction
-        ? 5
-        : duel
-          ? 8
-          : 9 + (seed % 4) * 4
-  const wantedYaw = reaction || hero ? front : formation ? (seed % 3 === 0 ? 78 : 39) : seed % 2 ? 66 : 111
-  const stride = ply ? boardPoint(ply.move.to).sub(boardPoint(ply.move.from)).normalize() : null
+  const wantedPitch = ply?.rook
+    ? 36
+    : hero
+      ? 6
+      : formation
+        ? seed % 3 === 0
+          ? 18
+          : 32
+        : reaction
+          ? 5
+          : duel
+            ? 8
+            : 9 + (seed % 4) * 4
+  const wantedYaw = ply?.rook
+    ? 24
+    : reaction || hero
+      ? front
+      : formation
+        ? seed % 3 === 0
+          ? 78
+          : 39
+        : seed % 2
+          ? 66
+          : 111
+  const stride = ply ? impactDirection(ply) : null
   let best = { score: Infinity, pitch: 0, yaw: 0 }
   for (let deg = 12; deg <= 168; deg += 6) {
     const yaw = radians(deg) + (flipped ? Math.PI : 0)
     const direction = axis(yaw),
       right = side(yaw)
     const bias = Math.abs(wantedYaw - deg) / (reaction || hero ? 42 : 104)
-    const length = stride ? Math.abs(stride.dot(direction)) : 0
+    const length = stride ? Math.abs(stride.dx * direction.x + stride.dz * direction.z) : 0
     const profile = duel ? length * length * 5.42 : !formation && !reaction ? length * length * 0.815 : 0
     for (const high of [5, 9, 14, 19, 25, 32, 40, 48, 55]) {
       const pitch = radians(high)
@@ -229,7 +241,8 @@ function compose(cut: Cut, flipped: boolean) {
       const time = mix(ply.start, ply.end, t)
       if (time > cut.end) break
       const pos = travel(ply, t)
-      const type = t >= 0.72 && ply.move.promotion ? ply.move.promotion : ply.actor.type
+      const type =
+        t >= actionFraction(ply) * 0.731 && ply.move.promotion ? ply.move.promotion : ply.actor.type
       include(new T.Vector3(pos.x, pos.y, pos.z), heights[type], time)
       if (ply.victim && t <= contactTime(ply) + 0.039 && pos.distance * (1 - pos.fraction) < 1.975) {
         include(boardPoint(ply.victim.square), heights[ply.victim.type], time)
@@ -241,7 +254,8 @@ function compose(cut: Cut, flipped: boolean) {
       const at = ply.start + contactTime(ply) * (ply.end - ply.start) + 0.307
       const { yaw, focus } = cameraAt(at)
       const fall = boardPoint(ply.victim.square)
-      const push = fall.clone().sub(boardPoint(ply.move.from)).normalize()
+      const { dx, dz } = impactDirection(ply)
+      const push = new T.Vector3(dx, 0, dz)
       fall.addScaledVector(push, 0.37 + 0.86 * heights[ply.victim.type])
       const extent = Math.abs(side(yaw).dot(fall.sub(focus))) + 0.347
       spanX = Math.max(spanX, Math.min(2.15 * extent, 1.72 * spanY))
@@ -288,10 +302,10 @@ export function direct(
   camera.lookAt(focus)
   camera.zoom = (2 * base * Math.tan(radians(camera.fov) / 2)) / Math.max(spanX / camera.aspect, spanY)
   camera.updateProjectionMatrix()
-  const ply = cut.moves.find((p) => p.start <= time && p.end >= time)
+  // The opening and a king's reaction begin before the move clock. Hold
+  // the same focal plane through anticipation and through the final pose.
+  const ply = cut.moves.find((p) => p.end >= time) ?? cut.moves.at(-1)
   let sharp = focus
-  if (!ply && cut.moves[0]?.index === 0)
-    sharp = boardPoint(cut.moves[0].move.from, heights[cut.moves[0].actor.type] * 0.661)
   if (ply) {
     const pos = travel(ply, moveProgress(ply, time))
     sharp = new T.Vector3(pos.x, pos.y + heights[ply.actor.type] * 0.661, pos.z)
@@ -307,8 +321,8 @@ export function direct(
       const p = cut.moves[i],
         last = cut.moves[i - 1]
       if (Math.abs(time - p.start) < 0.37) {
-        const prev = boardPoint(last.move.to, heights[last.actor.type] * 0.661)
-        const next = boardPoint(p.move.from, heights[p.actor.type] * 0.661)
+        const prev = time < p.start ? sharp : boardPoint(last.move.to, heights[last.actor.type] * 0.661)
+        const next = time < p.start ? boardPoint(p.move.from, heights[p.actor.type] * 0.661) : sharp
         sharp = prev.lerp(next, smooth(time, p.start - 0.37, p.start + 0.37))
       }
     }
