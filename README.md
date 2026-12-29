@@ -41,7 +41,7 @@ Choose a camera in the upper left. The arrows in the upper right flip seats.
 - **Cinematic** cuts between different angles for close-ups and reactions.
 - **Overview** shows the whole board from higher up.
 
-**Story** adds occasional English narration and matching captions to the moving and fixed player views and Cinematic. These lines are fictional. They follow events in the game and say nothing about the historical players’ thoughts. Turn Story off to keep the cameras and effects. **Overview** keeps the board steady and highlights the start and end squares.
+**Story** adds occasional English narration and matching captions to the moving and fixed player views and Cinematic. Two storytellers share the narration. Each pair of scenes uses both voices in random order. Import a game or press **Replay** at the end to reshuffle and change the opening voice. Rewind or press **Home** to hear the same telling. Exports use the current voice order. These lines are fictional. They follow events in the game and say nothing about the historical players’ thoughts. Turn Story off to keep the cameras and effects. **Overview** keeps the board steady and highlights the start and end squares.
 
 | Shortcut | Action |
 | --- | --- |

@@ -35,7 +35,7 @@ In the sample game, White’s queen moves to f6 with check. She pauses, brings h
 - **Acting.** The arms, weapons, eyes, boots and capes have separate pivots. Neighbors watch the last destination or brace for a strike. A captured piece reacts to contact, sheds fragments and leaves the board before the attacker settles. The stable starting square identifies the same individual throughout the film.
 - **Camera.** The director tries different heights and angles, penalizes blocked views and fits a fixed lens to key poses. The camera follows a separate path from the actor so it can lead or lag behind. The opening, clashes, royal reactions and quiet exchanges use different framing.
 - **Story.** A queen’s farewell requires that the opponent capture her immediately, that she did not just take another queen, and that her side mate within two more moves. Other events can trigger lines for castling, promotion, the first loss or a draw. The story is an interpretation of the board and never changes a legal move or result.
-- **Sound.** The preview and exported movie use the same timing for the actor’s feet, the clash and the fall. At faster speeds the director leaves out lines that would overlap and can use a shorter ending. The voice keeps its original pitch.
+- **Sound.** The preview and exported movie use the same timing for the actor’s feet, the clash and the fall. At faster speeds the director leaves out lines that would overlap and can use a shorter ending. Each voice keeps its original pitch. The replay shuffles the two speakers in pairs and shares the selected recordings and captions with the exporter. Rewinding keeps the current telling. Starting another replay from the end changes the opening speaker.
 
 ## Technical direction
 
