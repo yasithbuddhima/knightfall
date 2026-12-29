@@ -120,7 +120,10 @@ export class Miniature {
     } else if (castling && ply.rook) {
       const f = smooth(t,.34,.79)
       x = T.MathUtils.lerp(x,coordinates(ply.rook.to).x,f)
-      z += Math.sin(f*pi)*(turn ? .85 : -.85)
+      // The rook passes behind the king along the brass frame.
+      const pass = pulse(t,.31,.803)
+      z += pass*(turn ? .546 : -.546)
+      y = .08*pass
     }
     this.root.position.set(x,0,z)
     this.shadow.scale.setScalar((type==='p' ? .97 : 1.1)*(1-vanish))
@@ -133,15 +136,21 @@ export class Miniature {
     const impact = pulse(t,path.impact-.205,path.impact+.066)
     const attack = ply.victim ? impact : 0
     const checked = actor.type==='k' && /[+#]$/.test(move.san) && actor.color!==move.color && active
-      ? smooth(progress,.65,.81) : 0
+      ? pulse(progress,.593,1) : 0
     const scale = (1-vanish) * boost
     this.figure.scale.set(scale,scale*(1-.08*crouch-.1*rebound),scale)
     this.figure.position.y = y+vanish*.64
-    const facing = Math.atan2(path.dx,path.dz)
-    const yaw = Math.atan2(Math.sin(facing-turn),Math.cos(facing-turn))
-    const action = smooth(t,.018,.245) * (1-smooth(t,.69,.955))
-    const neutral = type==='n' ? (x<0 ? (turn ? -1.18 : 1.2) : (turn ? 1.87 : -1.1)) : -.062*x*(turn ? -1 : 1)
-    this.figure.rotation.y = turn + T.MathUtils.lerp(neutral,yaw,action) + vanish*1.8
+    const facing = castling && ply.rook ? Math.atan2(-path.dx,0) : Math.atan2(path.dx,path.dz)
+    // Use fixed endpoints, so a knight crossing the middle files can change
+    // its resting direction without a visible snap during the jump.
+    const rest = (file: number) => turn + (type==='n'
+      ? (file<0 ? (turn ? -1.18 : 1.2) : (turn ? 1.87 : -1.1))
+      : -.062*file*(turn ? -1 : 1))
+    const from = rest(coordinates(actor.square).x)
+    const to = rest(x)
+    const angle = (a: number, b: number) => Math.atan2(Math.sin(b-a),Math.cos(b-a))
+    this.figure.rotation.y = from + angle(from,facing)*smooth(t,.018,.245)
+      + angle(facing,to)*smooth(t,.717,.955) + vanish*1.8
 
     const stride = Math.sin(path.u*4*pi)
     const march = type === 'p' || type === 'k' ? stride : 0

@@ -55,7 +55,7 @@ export async function encodeFilm(film: Film, signal: AbortSignal, report: (n:num
   try {
     stage.resize(width,height)
     encoder = await createH264MP4WorkerEncoder({
-      width,height,frameRate:fps,speed:4,quantizationParameter:24,
+      width,height,frameRate:fps,speed:4,kbps:height===480 ? 2600 : height===720 ? 5400 : 9400,
       workers:Math.min(3,Math.max(1,navigator.hardwareConcurrency-1 || 1)),
       maxQueuedFrames:8,gpu:!stage.software,
     })
@@ -75,7 +75,7 @@ export async function encodeFilm(film: Film, signal: AbortSignal, report: (n:num
     }
     signal.throwIfAborted()
     const bytes = await encoder.finalize()
-    return new Blob([new Uint8Array(bytes)],{type:'video/mp4'})
+    return new Blob([bytes as Uint8Array<ArrayBuffer>],{type:'video/mp4'})
   } finally {
     encoder?.delete()
     stage.dispose()

@@ -38,11 +38,15 @@ export function direct(
   camera.position.setFromSphericalCoords(distance,Math.PI/2-pitch,turn)
   camera.lookAt(0,0,0)
   const box = fit(camera,width,height,wide)
-  const weight = wide ? 0 : smooth(t,0,.315)*(1-smooth(t,.693,1))
+  // Save the strongest moves for the leaps and captures. On quiet plies
+  // the audience can follow the piece without losing sight of the board.
+  const check = /[+#]$/.test(ply.move.san)
+  const close = !!(ply.victim || ply.move.promotion || ply.actor.type==='n')
+  const strength = close ? 1 : check || ply.rook ? .76 : .51
+  const weight = wide ? 0 : strength*smooth(t,0,.35)*(1-smooth(t,.665,1))
   if (weight > 0) {
     const path = travel(ply,t)
     const focus = new T.Vector3(path.x,.5+path.y*.4,path.z)
-    const check = /[+#]$/.test(ply.move.san)
     const second = check ? ply.after.find(a=>a.type==='k' && a.color!==ply.actor.color)?.square
       : ply.rook?.to ?? ply.victim?.square
     if (second) {
@@ -50,9 +54,9 @@ export function direct(
       focus.lerp(new T.Vector3(x,.53,z), .47*smooth(t,.18,.58))
     }
     const tilt = (ply.index%2 ? -.08 : .08)*weight
-    const zoom = check || ply.rook ? .79 : ply.victim ? .59 : .65
+    const zoom = check || ply.rook ? .80 : close ? .615 : .756
     camera.position.setFromSphericalCoords(distance*T.MathUtils.lerp(1,zoom,weight),
-      Math.PI/2-pitch+weight*.07,turn+tilt)
+      Math.PI/2-pitch-weight*.134,turn+tilt)
     focus.multiplyScalar(weight)
     camera.position.add(focus)
     camera.lookAt(focus)
