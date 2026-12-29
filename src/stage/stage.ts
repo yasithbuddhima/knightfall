@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { SoftwareRenderer } from './software'
 import { frameAt, type Game } from '../game/timeline'
 import { buildBoard, halo } from './board'
 import { direct, type View } from './camera'
@@ -24,10 +25,12 @@ function lightStage(scene: T.Scene) {
 }
 
 export class Stage {
-  private renderer: T.WebGLRenderer
+  private renderer: T.WebGLRenderer | SoftwareRenderer
+  readonly software: boolean
   private scene = new T.Scene()
   private camera = new T.PerspectiveCamera(35,1,.15,65)
   private effects = new Effects()
+  private table = buildBoard()
   private cast = new CastLibrary()
   private shade = halo()
   private actors = new Map<string, Miniature>()
@@ -36,9 +39,18 @@ export class Stage {
   private height = 0
 
   constructor(readonly canvas: HTMLCanvasElement, sky: HTMLImageElement) {
-    this.renderer = new T.WebGLRenderer({canvas,antialias:true,alpha:false})
-    this.renderer.shadowMap.enabled = true
-    this.renderer.shadowMap.type = T.PCFSoftShadowMap
+    const context = canvas.getContext('webgl2', {
+      antialias: true, alpha: false, failIfMajorPerformanceCaveat: true,
+    })
+    this.software = !context
+    if (context) {
+      const renderer = new T.WebGLRenderer({canvas,context,antialias:true,alpha:false})
+      renderer.shadowMap.enabled = true
+      renderer.shadowMap.type = T.PCFSoftShadowMap
+      this.renderer = renderer
+    } else {
+      this.renderer = new SoftwareRenderer(canvas)
+    }
     this.sky = new T.Texture(sky)
     this.sky.colorSpace = T.SRGBColorSpace
     this.sky.needsUpdate = true
@@ -47,7 +59,7 @@ export class Stage {
       new T.MeshBasicMaterial({map:this.shade,transparent:true,color:'#05021a',opacity:.963,depthWrite:false}))
     contact.rotation.x = -Math.PI/2
     contact.position.y = -.59
-    this.scene.add(contact,buildBoard(),this.effects.root)
+    this.scene.add(contact,this.table.board,this.effects.root)
     lightStage(this.scene)
   }
 
@@ -75,6 +87,7 @@ export class Stage {
       }
       model.pose(actor,ply,progress,time,!intro)
     }
+    this.table.orient(flipped)
     this.effects.update(ply,progress,intro)
     direct(this.camera,this.width,this.height,view,ply,progress,flipped)
     this.renderer.render(this.scene,this.camera)

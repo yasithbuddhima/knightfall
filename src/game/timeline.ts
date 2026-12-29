@@ -126,8 +126,8 @@ export function readGame(pgn: string): Game {
     return { index, number: Number(move.before.split(' ')[5]), move, before, ...plan, start, end: time, clocks: { ...clocks } }
   })
 
-  const white = value(headers.White) || 'White'
-  const black = value(headers.Black) || 'Black'
+  const white = value(headers.White) || 'White player'
+  const black = value(headers.Black) || 'Black player'
   const site = value(headers.Site).replace(/^https?:\/\/(www\.)?/i, '').split('/')[0]
   const description = [site, dateLabel(headers.Date)].filter(Boolean).join(' · ')
   return {

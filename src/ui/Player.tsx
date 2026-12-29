@@ -58,7 +58,7 @@ export function Player({replay,game,view,flipped,setView,flip,blocked}: Props) {
 
   return <section ref={player} className={'panel theater'+(expanded ? ' expanded' : '')} aria-label="Replay player">
     <div className="viewport">
-      <Viewport game={game} view={view} time={time} flipped={flipped}/>
+      <Viewport playing={playing} game={game} view={view} time={time} flipped={flipped}/>
       <div className="camera-menu glass">
         <Select<View> label="Camera" icon={view==='cinematic' ? <Clapperboard size={17}/> : <Grid2X2 size={16}/>}
           options={[{value:'cinematic',label:'Cinematic'},{value:'overview',label:'Overview'}]}

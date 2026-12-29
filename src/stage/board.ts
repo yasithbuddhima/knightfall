@@ -8,7 +8,7 @@ export function coordinates(square: string) {
 export function texture(size: number, paint: (ctx: CanvasRenderingContext2D) => void) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = size
-  paint(canvas.getContext('2d')!)
+  paint(canvas.getContext('2d',{willReadFrequently:true})!)
   const tex = new T.CanvasTexture(canvas)
   tex.colorSpace = T.SRGBColorSpace
   return tex
@@ -105,18 +105,19 @@ function surround() {
   }))
 }
 
-function lettering() {
+function lettering(flipped: boolean) {
   const map = texture(2048, ctx => {
     ctx.scale(2048/8.8,2048/8.8)
     ctx.translate(4.4,4.4)
+    if (flipped) ctx.rotate(Math.PI)
     ctx.fillStyle = '#ffdf9f'
     ctx.font = '600 .172px Arial, sans-serif'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     for (let i=0; i<8; i++) {
       for (const s of [-1,1]) {
-        ctx.fillText('ABCDEFGH'[i],i-3.5,s*4.174)
-        ctx.fillText(String(8-i),s*4.174,i-3.5)
+        ctx.fillText('ABCDEFGH'[flipped ? 7-i : i],i-3.5,s*4.174)
+        ctx.fillText(String(flipped ? 1+i : 8-i),s*4.174,i-3.5)
       }
     }
   })
@@ -131,6 +132,10 @@ function lettering() {
 
 export function buildBoard() {
   const board = new T.Group()
-  board.add(surround(),buildTiles(),lettering())
-  return board
+  const white = lettering(false), black = lettering(true)
+  board.add(surround(),buildTiles(),white,black)
+  return { board, orient(flipped: boolean) {
+    white.visible = !flipped
+    black.visible = flipped
+  } }
 }
