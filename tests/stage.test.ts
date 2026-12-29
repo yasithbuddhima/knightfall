@@ -6,6 +6,7 @@ import { readGame } from '../src/game/timeline'
 import { actionAt, impactDirection, travel } from '../src/stage/action'
 import { cutAt, cutsFor } from '../src/stage/cuts'
 import { direct } from '../src/stage/camera'
+import { PreviewScale } from '../src/ui/previewScale'
 
 test('a camera can hold through a reply or stay with the checked king', () => {
   const game = readGame(sample),
@@ -141,4 +142,20 @@ test('en passant faces the defender, promotion completes before check and both c
       }
     }
   }
+})
+
+test('preview can ease load on sustained slow frames without degrading a pause or reacting to one hitch', () => {
+  const scale = new PreviewScale()
+  let now = 0
+  const frame = (ms: number) => scale.sample(true, (now += ms))
+  assert.equal(frame(16), 1)
+  assert.equal(frame(520), 1)
+  for (let i = 0; i < 5; i++) assert.equal(frame(17), 1)
+  for (let i = 0; i < 12; i++) frame(63)
+  const low = frame(64)
+  assert.ok(low >= 0.63 && low < 0.8)
+  assert.equal(scale.sample(false, now), 1)
+  assert.equal(frame(8400), low)
+  for (let i = 0; i < 120; i++) frame(16)
+  assert.equal(frame(16), 1)
 })

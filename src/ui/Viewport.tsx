@@ -3,37 +3,40 @@ import { LoaderCircle } from 'lucide-react'
 import { Stage, loadSky, type Shot } from '../stage/stage'
 import { frameAt } from '../game/timeline'
 import { Piece } from './Piece'
+import { PreviewScale } from './previewScale'
 
 type Preview = Shot & { playing: boolean; line?: string }
 
-function draw(stage: Stage, shot: Preview) {
+function draw(stage: Stage, shot: Preview, quality: PreviewScale) {
   const { clientWidth: w, clientHeight: h } = stage.canvas
   if (!w || !h) return
-  const scale = stage.software
+  const nativeScale = stage.software
     ? shot.playing
-      ? Math.min(1.5, 660 / w)
+      ? Math.min(1.5, 660 / w, Math.sqrt(280000 / (w * h)))
       : Math.min(2, 1800 / w)
     : Math.min(1.7, Math.max(1.25, window.devicePixelRatio), 2048 / w)
-  stage.resize(Math.round(w * scale), Math.round(h * scale))
+  const scale = nativeScale * quality.sample(shot.playing, performance.now())
+  stage.resize(Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)))
   stage.render(shot)
 }
 
 export function Viewport(shot: Preview) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const stage = useRef<Stage | null>(null)
+  const [quality] = useState(() => new PreviewScale())
   const latest = useRef(shot)
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading')
 
   useLayoutEffect(() => {
     latest.current = shot
-    if (stage.current) draw(stage.current, shot)
+    if (stage.current) draw(stage.current, shot, quality)
   }, [shot.game, shot.time, shot.view, shot.flipped, shot.playing])
 
   useEffect(() => {
     let cancelled = false
     const target = canvas.current!
     const observer = new ResizeObserver(() => {
-      if (stage.current) draw(stage.current, latest.current)
+      if (stage.current) draw(stage.current, latest.current, quality)
     })
     loadSky()
       .then((image) => {
