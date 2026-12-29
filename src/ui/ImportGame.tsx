@@ -169,7 +169,13 @@ function ChessCom({ load }: { load: Load }) {
 }
 
 export function ImportGame({ load, close }: { load: Load; close: () => void }) {
-  const [archive, setArchive] = useState(true)
+  const [archive, setArchive] = useState(false)
+  if (import.meta.env.MODE === 'pages')
+    return (
+      <Modal title="Import PGN" close={close}>
+        <PGNForm load={load} />
+      </Modal>
+    )
   return (
     <Modal title="Import game" close={close}>
       <div className="source">

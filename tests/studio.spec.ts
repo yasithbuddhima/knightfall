@@ -88,6 +88,7 @@ test('selects an archived game by month and link, including ratings and clock co
     })
   })
   await button(page, 'Import game').click()
+  await button(page, 'Chess.com').click()
   await page.getByLabel('Chess.com username').fill('Mila')
   await button(page, 'Find games').click()
   await expect(page.getByRole('status')).toHaveText(/No matching/)

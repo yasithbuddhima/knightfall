@@ -87,7 +87,7 @@ export function scoreFor(game: Game, speed: number, story: boolean) {
 export const sampleRate = 24000
 let asset: Promise<Float32Array> | undefined
 export function loadSounds() {
-  return (asset ??= fetch('/castle.mp3')
+  return (asset ??= fetch(import.meta.env.BASE_URL + 'castle.mp3')
     .then(async (response) => {
       if (!response.ok) throw new Error('Cannot load sound')
       const decoder = new OfflineAudioContext(1, 1, sampleRate)

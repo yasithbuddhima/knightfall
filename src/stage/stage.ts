@@ -141,6 +141,6 @@ export class Stage {
 
 export function loadSky() {
   const image = new Image()
-  image.src = '/citadel.webp'
+  image.src = import.meta.env.BASE_URL + 'citadel.webp'
   return image.decode().then(() => image)
 }

@@ -44,7 +44,7 @@ function App() {
       <header className="topbar">
         <div className="top-inner">
           <div className="brand">
-            <img src="/knight.svg" alt="" />
+            <img src={import.meta.env.BASE_URL + 'knight.svg'} alt="" />
             Knightfall
           </div>
           <div className="actions">

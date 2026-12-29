@@ -27,6 +27,10 @@ export function PGNForm({ load }: { load: (game: Game) => void }) {
   }
   return (
     <form onSubmit={submit}>
+      <p className="pgn-help">
+        Upload one .pgn file or paste the moves. The game stays in this browser. Mark brilliant moves with !!
+        or $3.
+      </p>
       <div className="label-row">
         <label htmlFor="pgn">Paste PGN</label>
         <input
