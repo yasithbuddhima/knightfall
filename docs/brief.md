@@ -6,7 +6,8 @@ Turn a completed chess game into a live-feeling 3D performance. The audience see
 
 - Paste standard chess PGN, upload a file or choose a public game by Chess.com username and archive month. Validate moves before replacing the current game.
 - Start with a playable example. Show the players and notation alongside the stage. Let viewers play, pause, change speed, scrub, step, jump to moves and switch to a wide view.
-- Plan a camera shot for each move. Establish the origin, track the character, show the outcome and leave time to read the destination. Keep the board orientation consistent. Use wider shots for castling and checks.
+- Plan shots over the whole match. Hold a view across quiet replies, get close enough to see a shield go up, then let the camera come to rest after the hit. When a king escapes check, stay with him through his next step.
+- Let viewers switch the fictional English story and captions on or off. Mute the preview independently or choose a silent export.
 - Render an MP4 of the full game from the same timeline. Show the recorded result even if play ends early. Only identify a cause like resignation when supported by the game record.
 
 ## Cast
@@ -22,11 +23,23 @@ Each army has an original silhouette and color scheme. The role should be clear 
 | Queen | Moves in a quick graceful sweep, turning to face her target. |
 | King | Takes a measured step, reacts to check and coordinates with his rook during castling. |
 
+## Directing the match
+
+In the sample game, White’s queen moves to f6 with check. She pauses, brings her sword across her chest, and bows. The black knight takes her. The white bishop delivers mate. The camera cuts to the defeated king as the last line lands.
+
+![The queen’s farewell on f6](queen.webp)
+
+- **Time.** Each move gets time for its distance, role and type of confrontation. A recapture can be quicker than a first attack. A check reserves time for a response. Capture and castling poses keep the two characters distinct.
+- **Acting.** The arms, weapons, eyes, boots and capes have separate pivots. Neighbors watch the last destination or brace for a strike. A captured piece reacts to contact, sheds fragments and leaves the board before the attacker settles. The stable starting square identifies the same individual throughout the film.
+- **Camera.** The director tries different heights and angles, penalizes blocked views and fits a fixed lens to key poses. The camera follows a separate path from the actor so it can lead or lag behind. The opening, clashes, royal reactions and quiet exchanges use different framing.
+- **Story.** A queen’s farewell requires that the opponent capture her immediately, that she did not just take another queen, and that her side mate within two more moves. Other events can trigger lines for castling, promotion, the first loss or a draw. The story is an interpretation of the board and never changes a legal move or result.
+- **Sound.** The preview and exported movie use the same timing for the actor’s feet, the clash and the fall. At faster speeds the director leaves out lines that would overlap and can use a shorter ending. The voice keeps its original pitch.
+
 ## Technical direction
 
-React and TypeScript supply the player. chess.js resolves the PGN into a series of plies, each representing one player's turn. Each event records the positions before and after, stable character identities, affected squares, choreography and timing. Three.js samples the scene at a given timestamp for both viewing and rendering. Start with procedural 3D characters and browser video encoding so a local game can stay on the device.
+React and TypeScript supply the player. chess.js resolves the PGN into a series of plies, each representing one player's turn. Each event records the positions before and after, stable character identities, affected squares, choreography and timing. Three.js samples the scene at a given timestamp for both viewing and rendering. Procedural 3D characters and browser video encoding keep a local game on the device.
 
-The highest priority is a complete replay from import to download. Saved libraries, server render jobs, narration and additional art sets are future options. No model API is needed to interpret the moves or direct the camera.
+The highest priority is a complete replay from import to download. Saved libraries, server render jobs and additional art sets are future options. No model API is needed to interpret the moves or direct the camera.
 
 ## References
 

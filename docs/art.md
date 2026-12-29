@@ -1,4 +1,4 @@
-# Environment and heraldry
+# Environment, heraldry and sound
 
 The built-in imagegen tool produced the two original raster assets. These are static art. Three.js draws the characters, board, shadows, camera movement and effects. The application needs no image generation service at runtime.
 
@@ -9,3 +9,9 @@ Create a premium cinematic stylized 3D medieval fantasy landscape environment pl
 ## public/armies.webp
 
 Draw two distinct, bold full-bleed square avatar illustrations side by side. Wide horizontal image exactly 2:1 aspect split in half with no gap, each avatar occupying one exact square. No words, no outline borders or typography. Rich painterly stylized fantasy strategy game art, like hand-painted splash art. Both subjects are imposing fully armored medieval knights from the shoulders up with medieval close helms hiding the entire face, defined angular visors, dramatic edge lighting, big simple readable shapes for small icons. Left half: close-up of a knight in luminous pearl ivory and gold armor, swept cream feather plume, narrow glowing warm eyes, facing to the RIGHT in three quarter view, on a rich deep golden honey background. Right half: close-up of an intimidating knight in midnight obsidian black and cool silver armor, swept violet plume and glowing lilac eyes in the visor, facing to the LEFT in three quarter view on a purple indigo background. Helmets centered within their own halves. Matching composition and scale. No swords, no symbols or chess pieces, no line between the images, no frames.
+
+## public/castle.mp3
+
+Knightfall uses an original English script, written for the recorded game events. OpenAI Sound generated the narrator’s performances from a catalog voice, along with the prop sounds, horse, magic gust and quiet courtyard ambience. The lines are fictional. The script and clip timings live in [story.ts](../src/game/story.ts).
+
+The performances were trimmed, levelled, faded and packed into one mono MP3. The ambience has a crossfaded loop. [The mixer](../src/audio/score.ts) cues individual bootfalls, steel and falling fragments against the animation. It reduces the effect level under narration and mixes the same sound for preview and export. There is no music or runtime audio generation request.

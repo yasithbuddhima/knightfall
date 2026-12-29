@@ -1,8 +1,8 @@
 # Knightfall
 
-Replay a completed chess game as a 3D film. Two armies of animated miniatures play the recorded moves on a moonlit castle terrace. Follow a piece with the camera, switch to a fixed overview, or download the full replay as an MP4.
+Replay a completed chess game as a 3D film. Two armies wake under the moon, guards raise their shields, and armored horses leap across the board. Watch the story unfold with sound and captions, switch to a fixed overview, or download the full replay as an MP4.
 
-![Knightfall showing Anderssen's knight on f5 in the Immortal Game](docs/studio.webp)
+![The first pawn exchange in the Immortal Game](docs/first-clash.webp)
 
 ## Run locally
 
@@ -13,7 +13,9 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. The sample starts paused at **9.Nf5**. Press **Home** to see the opening position, then **Space** to watch from the start. The sample follows the traditional [Immortal Game score](https://www.chessworld.net/chessclubs/openingguide/immortal-game.asp), including its final mating line.
+Open the local URL printed by Vite. Press **Play** to begin at the opening position with **Cinematic** and **Story** enabled. The sample follows the traditional [Immortal Game score](https://www.chessworld.net/chessclubs/openingguide/immortal-game.asp), including its final mating line.
+
+In the sample at 1× speed, watch the first clash at **0:10**, the first knight jump at **0:29** and the queen’s farewell at **2:07**. [See the opening position](docs/studio.webp).
 
 ## Import a match
 
@@ -26,15 +28,18 @@ Standard chess is supported. The player follows the main line, including custom 
 
 Select a move to jump to its final position. Drag the timeline to inspect an animation. Use the camera menu to switch between **Cinematic** and **Overview**, and the two arrows in the upper right of the scene to flip the board. The crosshair next to **Game info** brings the active move back into view.
 
+**Story** adds occasional English narration and matching captions to Cinematic. These lines are fictional. They follow events in the game and say nothing about the historical players’ thoughts. Turn Story off to keep the cameras and effects. **Overview** keeps the board steady and highlights the start and end squares.
+
 | Shortcut | Action |
 | --- | --- |
 | Space | Play or pause |
 | Left / right arrow | Previous / next move |
 | Home / End | Starting position / result |
 | F | Fullscreen |
-| M | Toggle preview sound effects |
+| M | Mute or unmute the preview, keeping captions visible |
+| S | Toggle Story in Cinematic |
 
-**Export video** creates the whole film from the opening to the result using the selected camera and board orientation. Choose 480p, 720p or 1080p and a speed from 0.5× to 3×. Keep the tab open, then choose **Download MP4**. Canceling or closing the dialog stops the render. Exports are silent H.264 video at 24 fps. Preview sound effects stay in the player.
+**Export video** creates the whole film from the opening to the result using the selected camera and board orientation. Choose 480p, 720p or 1080p and a speed from 0.5× to 3×. Keep the tab open, then choose **Download MP4**. Canceling or closing the dialog stops the render. Movies use H.264 at 24 fps with optional AAC audio. The export has its own sound checkbox. Story captions remain in the movie if Story is enabled, even when you export silently.
 
 Rendering happens on your device. A long game can take several minutes, especially on software graphics. A lower resolution and higher playback speed reduce the number of pixels to encode. Reloading clears the current game and any undownloaded video.
 
@@ -42,7 +47,7 @@ Rendering happens on your device. A long game can take several minutes, especial
 
 - React and TypeScript provide the playback controls. [chess.js](https://github.com/jhlywa/chess.js) validates PGN and generates the legal moves. Each character keeps its identity across the timeline, including when a pawn promotes.
 - Three.js builds the board, articulated characters, camera and effects. A lightweight CPU renderer draws the same 3D scene when accelerated WebGL 2 is unavailable. The CPU path uses simpler shading.
-- The browser samples the same timeline for playback and export. [h264-mp4-encoder](https://github.com/TrevorSundberg/h264-mp4-encoder) runs in workers and produces a download without an external rendering service.
+- The browser samples the same timeline for playback and export. [h264-mp4-encoder](https://github.com/TrevorSundberg/h264-mp4-encoder) runs in workers. Mediabunny combines the video with the audio track, using a browser AAC encoder when available and a WebAssembly encoder otherwise.
 - The Vite server forwards only public archive and monthly game requests to the [Chess.com Published-Data API](https://support.chess.com/en/articles/9650547-what-is-the-pubapi-and-how-do-i-use-it). Chess.com may cache recent games. Local PGNs stay in the browser. No AI service, API key, database or account is required.
 
 ## Build and verify
@@ -62,4 +67,4 @@ npx playwright install --with-deps chromium
 npm run test:e2e
 ```
 
-See the [project brief](docs/brief.md) and [art sources and prompts](docs/art.md).
+See the [project brief](docs/brief.md) and [art and sound credits](docs/art.md).
