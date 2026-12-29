@@ -1,10 +1,17 @@
+import type { Cast } from '../game/voices'
 import { createH264MP4WorkerEncoder } from 'h264-mp4-encoder'
 import { loadSounds, scoreFor } from '../audio/score'
 import { lineAt } from '../game/story'
 import { frameAt } from '../game/timeline'
 import { loadSky, Stage, type Shot } from '../stage/stage'
 
-export type Film = Omit<Shot, 'time'> & { height: number; speed: number; story: boolean; sound: boolean }
+export type Film = Omit<Shot, 'time'> & {
+  cast: Cast
+  height: number
+  speed: number
+  story: boolean
+  sound: boolean
+}
 const fps = 24
 
 function captions(ctx: CanvasRenderingContext2D, shot: Shot, line?: string) {
@@ -65,7 +72,7 @@ export async function encodeFilm(film: Film, signal: AbortSignal, report: (n: nu
   const { height, speed, game } = film
   const width = Math.round((height * 8) / 9) * 2
   const count = Math.ceil((game.duration * fps) / speed)
-  const score = scoreFor(game, speed, film.story && film.view !== 'overview')
+  const score = scoreFor(game, speed, film.story && film.view !== 'overview', film.cast)
   const [sky, bank] = await Promise.all([loadSky(), film.sound ? loadSounds() : undefined])
   signal.throwIfAborted()
   const canvas = document.createElement('canvas')

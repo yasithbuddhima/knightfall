@@ -10,11 +10,11 @@ import {
   Mp4OutputFormat,
   Output,
 } from 'mediabunny'
-import { mix, type Score } from '../audio/score'
+import { mix, type Score, type SoundBank } from '../audio/score'
 
 // Copy H.264 packets directly. The original video doesn't go through a second
 // decode/encode cycle, and we only need two seconds of PCM at any one time.
-export async function addSound(video: Blob, bank: Float32Array, score: Score, signal: AbortSignal) {
+export async function addSound(video: Blob, bank: SoundBank, score: Score, signal: AbortSignal) {
   if (!(await canEncodeAudio('aac', { sampleRate: 24000, numberOfChannels: 1, bitrate: 96000 }))) {
     const { registerAacEncoder } = await import('@mediabunny/aac-encoder')
     registerAacEncoder()

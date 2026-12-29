@@ -1,3 +1,4 @@
+import { scout, shuffleVoices } from '../src/game/voices'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { scoreFor, footfalls } from '../src/audio/score'
@@ -21,7 +22,9 @@ test('narration follows events and leaves time for each recorded voice line', ()
       for (const [i, b] of beats.entries()) {
         assert.ok(b.start >= 0 && b.end <= game.duration)
         if (i > 0) assert.ok(b.start > beats[i - 1].end)
-        assert.ok(Math.abs((b.end - b.start) / rate - clips[b.line][1]) < 1e-6)
+        assert.ok(
+          Math.abs((b.end - b.start) / rate - Math.max(clips[b.line][1], scout[b.line].clip[1])) < 1e-6,
+        )
         assert.equal(lineAt(beats, b.start), b.text)
         assert.equal(lineAt(beats, b.end), undefined)
       }
@@ -96,4 +99,43 @@ test('brilliant markings use only mainline annotations and keep the original sco
     readGame(sample.replace('!!', '')).plies.some((p) => p.brilliant),
     false,
   )
+})
+
+test('shuffle varies the order in pairs and changes the opening on replay', () => {
+  const rolls = [0.1, 0.62, 0.84, 0.2]
+  const a = shuffleVoices(undefined, () => rolls.shift() ?? 0)
+  assert.deepEqual(a.slice(0, 6), ['scout', 'narrator', 'narrator', 'scout', 'narrator', 'scout'])
+  const b = shuffleVoices(a, () => 0.99)
+  assert.equal(b[0], 'narrator')
+  assert.equal(shuffleVoices(b)[0], 'scout')
+  for (const cast of [a, b]) {
+    for (let i = 0; i < cast.length; i += 2) assert.notEqual(cast[i], cast[i + 1])
+  }
+})
+
+test('voice, clip timing and caption stay paired on repeated playback and export', () => {
+  const a = shuffleVoices(undefined, () => 0)
+  const b = shuffleVoices(a, () => 1)
+  for (const game of [standard, quick, incomplete, draw]) {
+    for (const rate of [0.5, 1, 1.5, 2, 3]) {
+      const score = scoreFor(game, rate, true, a)
+      const other = scoreFor(game, rate, true, b)
+      assert.deepEqual(score, scoreFor(game, rate, true, a))
+      assert.deepEqual(score.beats, storyFor(game, rate, a))
+      for (const [i, beat] of score.beats.entries()) {
+        const alt = other.beats[i]
+        assert.equal(beat.start, alt.start)
+        assert.equal(beat.end, alt.end)
+        assert.notEqual(beat.text, alt.text)
+        const recording = scout[beat.line]
+        const cue = score.cues.find((c) => c.clip === beat.line)!
+        assert.equal(cue.start, beat.start / rate)
+        assert.equal(cue.rate, 1)
+        assert.equal(beat.text === recording.text, beat.voice === 'scout')
+        assert.deepEqual(cue.scoutClip, beat.voice === 'scout' ? recording.clip : undefined)
+        assert.ok(cue.start + (cue.scoutClip ?? clips[beat.line])[1] <= beat.end / rate + 1e-6)
+      }
+      assert.deepEqual(scoreFor(game, rate, false, a), scoreFor(game, rate, false, b))
+    }
+  }
 })

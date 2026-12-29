@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
+import { shuffleVoices } from '../game/voices'
 import { stepTime, type Game } from '../game/timeline'
 
 export function useReplay(game: Game, initial: number) {
   const [time, setTime] = useState(initial)
   const [playing, setPlaying] = useState(false)
+  const [cast, setCast] = useState(() => shuffleVoices())
+  const recast = () => setCast(shuffleVoices(cast))
   const [rate, setRate] = useState(1)
   const pause = useCallback(() => setPlaying(false), [])
   const seek = useCallback(
@@ -13,10 +16,11 @@ export function useReplay(game: Game, initial: number) {
     },
     [game, pause],
   )
-  const toggle = useCallback(() => {
+  function toggle() {
+    if (time >= game.duration) recast()
     setTime((t) => (t >= game.duration ? 0 : t))
     setPlaying((on) => !on)
-  }, [])
+  }
   const step = useCallback(
     (direction: -1 | 1) => {
       pause()
@@ -47,7 +51,7 @@ export function useReplay(game: Game, initial: number) {
   useEffect(() => {
     if (time >= game.duration) pause()
   }, [time, game, pause])
-  return { time, playing, rate, setRate, pause, seek, toggle, step }
+  return { time, playing, cast, recast, rate, setRate, pause, seek, toggle, step }
 }
 
 export type Replay = ReturnType<typeof useReplay>

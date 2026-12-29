@@ -1,3 +1,4 @@
+import { scout, type Cast, type Voice } from './voices'
 import { actionFraction, contactTime, type Game, type Ply } from './timeline'
 
 // Offsets and durations in the original sound sprite, in seconds.
@@ -47,8 +48,9 @@ const text = {
   bow: 'The king bowed. And the stone held its breath.',
   draw: 'Neither king would bow. And morning came.',
 } as const
-type Line = keyof typeof text
-export type Beat = { line: Line; text: string; start: number; end: number }
+export type Line = keyof typeof text
+type Slot = { line: Line; start: number; end: number }
+export type Beat = Slot & { voice: Voice; text: string }
 export const impactAt = (ply: Ply) => ply.start + contactTime(ply) * (ply.end - ply.start)
 
 // Fictional story beats follow the actual board. A queen trade alone is
@@ -84,23 +86,31 @@ function candidates(game: Game) {
 
 // Narration keeps its natural speaking pitch even at 3×. Prioritize the
 // turning points and leave actual silence between lines on faster replays.
-export function storyFor(game: Game, speed: number) {
-  const beats: Beat[] = []
+export function storyFor(game: Game, speed: number, cast: Cast = []): Beat[] {
+  // Reserve room for either reading before assigning speakers in playback
+  // order. This keeps the timing of every scene independent of the shuffle.
+  const lengthOf = (line: Line) => Math.max(clips[line][1], scout[line].clip[1])
+  const beats: Slot[] = []
   for (const moment of candidates(game).sort((a, b) => b.weight - a.weight)) {
     const { at } = moment
     let { line } = moment
-    if ((line === 'bow' || line === 'draw') && at + (clips[line][1] + 0.14) * speed > game.duration + 0.182)
+    if ((line === 'bow' || line === 'draw') && at + (lengthOf(line) + 0.14) * speed > game.duration + 0.182)
       line = line === 'draw' ? 'drawShort' : 'bowShort'
     if (beats.some((b) => b.line === line)) continue
-    const length = clips[line][1] * speed
+    const length = lengthOf(line) * speed
     const start = Math.max(0, Math.min(at, game.duration - length - 0.14 * speed))
     const end = start + length
     if (end > game.duration || Math.abs(start - at) > 1.01) continue
     const gap = (line.startsWith('bow') || line.startsWith('draw') || line === 'give' ? 1.31 : 3.53) * speed
     if (beats.some((b) => start < b.end + gap && end > b.start - gap)) continue
-    beats.push({ line, text: text[line], start, end })
+    beats.push({ line, start, end })
   }
-  return beats.sort((a, b) => a.start - b.start)
+  return beats
+    .sort((a, b) => a.start - b.start)
+    .map((slot, i) => {
+      const voice = cast[i] ?? 'narrator'
+      return { ...slot, voice, text: voice === 'scout' ? scout[slot.line].text : text[slot.line] }
+    })
 }
 
 export function lineAt(beats: Beat[], time: number) {

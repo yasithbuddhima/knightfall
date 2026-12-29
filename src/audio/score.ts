@@ -1,9 +1,16 @@
+import { scout, type Cast } from '../game/voices'
 import { clips, impactAt, storyFor, type Clip } from '../game/story'
 import { type Game, type Ply } from '../game/timeline'
 import { gait, smooth, travel } from '../stage/action'
 import { coordinates } from '../stage/board'
 
-export type Cue = { clip: Clip; start: number; gain: number; rate: number }
+export type Cue = {
+  clip: Clip
+  scoutClip?: readonly [number, number]
+  start: number
+  gain: number
+  rate: number
+}
 export type Score = ReturnType<typeof scoreFor>
 
 // Invert the same stride phase used to pose the feet. In particular, stop
@@ -36,15 +43,22 @@ export function footfalls(ply: Ply, castle = false) {
   return times
 }
 
-export function scoreFor(game: Game, speed: number, story: boolean) {
+export function scoreFor(game: Game, speed: number, story: boolean, cast: Cast = []) {
   const duration = game.duration / speed
-  const beats = story ? storyFor(game, speed) : []
+  const beats = story ? storyFor(game, speed, cast) : []
   const cues: Cue[] = []
   function add(clip: Clip, time: number, gain: number, rate = 1) {
     const speech = beats.some((b) => time > b.start - 0.552 * speed && time < b.end + 0.121 * speed)
     cues.push({ clip, start: time / speed, gain: gain * (speech ? 0.46 : 1), rate })
   }
-  for (const b of beats) cues.push({ clip: b.line, start: b.start / speed, rate: 1, gain: 0.93 })
+  for (const b of beats)
+    cues.push({
+      clip: b.line,
+      scoutClip: b.voice === 'scout' ? scout[b.line].clip : undefined,
+      start: b.start / speed,
+      rate: 1,
+      gain: 0.93,
+    })
   for (const ply of game.plies) {
     const impact = impactAt(ply),
       length = ply.end - ply.start
@@ -85,15 +99,18 @@ export function scoreFor(game: Game, speed: number, story: boolean) {
 }
 
 export const sampleRate = 24000
-let asset: Promise<Float32Array> | undefined
+export type SoundBank = { castle: Float32Array; scout: Float32Array }
+let asset: Promise<SoundBank> | undefined
+async function decode(file: string) {
+  const response = await fetch(import.meta.env.BASE_URL + file)
+  if (!response.ok) throw new Error('Cannot load sound')
+  const decoder = new OfflineAudioContext(1, 1, sampleRate)
+  const data = await decoder.decodeAudioData(await response.arrayBuffer())
+  return data.getChannelData(0)
+}
 export function loadSounds() {
-  return (asset ??= fetch(import.meta.env.BASE_URL + 'castle.mp3')
-    .then(async (response) => {
-      if (!response.ok) throw new Error('Cannot load sound')
-      const decoder = new OfflineAudioContext(1, 1, sampleRate)
-      const data = await decoder.decodeAudioData(await response.arrayBuffer())
-      return data.getChannelData(0)
-    })
+  return (asset ??= Promise.all([decode('castle.mp3'), decode('scout.mp3')])
+    .then(([castle, scout]) => ({ castle, scout }))
     .catch((error) => {
       asset = undefined
       throw error
@@ -102,17 +119,18 @@ export function loadSounds() {
 
 // The live player and encoder request the same small blocks of PCM. Mixing
 // by sample index avoids a growing buffer for long correspondence games.
-export function mix(bank: Float32Array, score: Score, offset: number, seconds: number) {
+export function mix(bank: SoundBank, score: Score, offset: number, seconds: number) {
   const start = Math.round(offset * sampleRate)
   const frames = Math.max(1, Math.round(Math.min(offset + seconds, score.duration) * sampleRate) - start)
   const buffer = new AudioBuffer({ length: frames, sampleRate, numberOfChannels: 1 })
   const out = buffer.getChannelData(0)
   const [air, loop] = clips.air
   for (let i = 0; i < frames; i++)
-    out[i] = bank[Math.round(air * sampleRate) + ((i + start) % (loop * sampleRate))] * 0.136
+    out[i] = bank.castle[Math.round(air * sampleRate) + ((i + start) % (loop * sampleRate))] * 0.136
   for (const cue of score.cues) {
     if (cue.start >= offset + seconds) break
-    const [from, duration] = clips[cue.clip]
+    const samples = cue.scoutClip ? bank.scout : bank.castle
+    const [from, duration] = cue.scoutClip ?? clips[cue.clip]
     const last = cue.start + duration / cue.rate
     if (last <= offset) continue
     const origin = Math.round(cue.start * sampleRate)
@@ -120,7 +138,7 @@ export function mix(bank: Float32Array, score: Score, offset: number, seconds: n
     for (let i = Math.max(0, origin - start); i < end; i++) {
       const x = from * sampleRate + (start + i - origin) * cue.rate
       const a = Math.floor(x)
-      out[i] += cue.gain * (bank[a] + (bank[a + 1] - bank[a]) * (x - a))
+      out[i] += cue.gain * (samples[a] + (samples[a + 1] - samples[a]) * (x - a))
     }
   }
   for (let i = 0; i < frames; i++) {

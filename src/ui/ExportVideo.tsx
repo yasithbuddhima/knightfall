@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { CheckCircle2, Download, Film, LoaderCircle } from 'lucide-react'
+import type { Cast } from '../game/voices'
 import type { Shot } from '../stage/stage'
 import { timestamp } from './useReplay'
 import { Modal } from './Modal'
 
-type Props = Omit<Shot, 'time'> & { rate: number; story: boolean; close: () => void }
+type Props = Omit<Shot, 'time'> & { cast: Cast; rate: number; story: boolean; close: () => void }
 
-export function ExportVideo({ game, view, flipped, rate, close, story }: Props) {
+export function ExportVideo({ game, view, flipped, rate, close, story, cast }: Props) {
   const [sound, setSound] = useState(true)
   const [height, setHeight] = useState(720)
   const [speed, setSpeed] = useState(rate)
@@ -32,7 +33,11 @@ export function ExportVideo({ game, view, flipped, rate, close, story }: Props) 
     const signal = controller.signal
     try {
       const { encodeFilm } = await import('../video/render')
-      const blob = await encodeFilm({ game, view, flipped, height, speed, story, sound }, signal, setProgress)
+      const blob = await encodeFilm(
+        { game, view, flipped, height, speed, story, sound, cast },
+        signal,
+        setProgress,
+      )
       if (!signal.aborted) setUrl(URL.createObjectURL(blob))
     } catch (e) {
       if (!signal.aborted) {

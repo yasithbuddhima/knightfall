@@ -35,6 +35,7 @@ function App() {
   const close = () => setModal(null)
   function load(next: Game) {
     replay.seek(0)
+    replay.recast()
     setGame(next)
     close()
   }
@@ -111,6 +112,7 @@ function App() {
       )}
       {modal === 'export' && (
         <ExportVideo
+          cast={replay.cast}
           story={story && view !== 'overview'}
           game={game}
           view={view}

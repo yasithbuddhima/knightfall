@@ -146,12 +146,13 @@ test('story captions follow a seek, survive mute and are optional in the player 
   await page.setViewportSize({ width: 375, height: 812 })
   await expect(button(page, 'Story')).toHaveAttribute('aria-pressed', 'true')
   await seek(10.858)
-  await expect(line).toHaveText('They had never heard stone cry out.')
+  await expect(line).toHaveText(/stone cry out|already gone/)
+  const firstLoss = await line.innerText()
   const pose = await stage.screenshot()
   await seek(127.25)
-  await expect(line).toContainText('The queen saw the ending.')
+  await expect(line).toHaveText(/The queen (saw the ending|took one last look)/)
   await seek(10.858)
-  await expect(line).toContainText('stone cry out')
+  await expect(line).toHaveText(firstLoss)
   expect((await stage.screenshot()).equals(pose)).toBe(true)
   await page.keyboard.press('m')
   await expect(button(page, 'Unmute')).toBeEnabled()
@@ -205,4 +206,24 @@ test('fixed POV keeps the selected side when switching away from tracking', asyn
   await expect(button(page, 'Flip board')).toHaveAttribute('aria-pressed', 'true')
   await button(page, 'Export video').click()
   await expect(page.locator('.film-summary')).toContainText('Fixed POV · Black side')
+})
+
+test('story shuffles the opening on replay and retains it when paused or rewound', async ({ page }) => {
+  const line = page.locator('.narration')
+  const start = async () => {
+    await expect(line).toBeVisible()
+    await button(page, 'Pause').click()
+    return line.innerText()
+  }
+  await button(page, 'Play').click()
+  const first = await start()
+  await button(page, 'First position').click()
+  await button(page, 'Play').click()
+  expect(await start()).toEqual(first)
+  await button(page, 'End').click()
+  await button(page, 'Replay').click()
+  const second = await start()
+  expect(new Set([first, second])).toEqual(
+    new Set(['At moonrise, the stone began to breathe.', 'Did you see that? The statues moved.']),
+  )
 })

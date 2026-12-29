@@ -35,7 +35,7 @@ type Props = Shot & {
 
 export function Player({ replay, game, view, flipped, setView, flip, blocked, story, toggleStory }: Props) {
   const { time, playing, seek, step, rate, setRate } = replay
-  const audio = useFoley(game, time, rate, playing, story)
+  const audio = useFoley(game, time, rate, playing, story, replay.cast)
   function toggle() {
     if (!playing && audio.on) audio.unlock()
     replay.toggle()
