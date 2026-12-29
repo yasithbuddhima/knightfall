@@ -151,10 +151,24 @@ export class SoftwareRenderer {
       const bottom=Math.min(height-1,Math.floor(Math.max(y0,y1,y2)-.5))
       if (right<left || bottom<top) continue
       const db=-dy2/area, dc=dy1/area
+      const span = right-left>36
+      const ab = dx1/dy1, ac = dx2/dy2, bc = (x2-x1)/(y2-y1)
       for(let y=top; y<=bottom; y++) {
-        let wb = (left+.5-x0)*db+(y+.5-y0)*dx2/area
-        let wc = (left+.5-x0)*dc-(y+.5-y0)*dx1/area
-        for(let x=left;x<=right;x++,wb+=db,wc+=dc) {
+        let start=left, end=right
+        // On broad triangles, intersect this scanline with the edges.
+        // This skips most of the bounding box of a long, thin brass rail.
+        if (span) {
+          const row = y+.5
+          const edgeAB = (y0>row)!==(y1>row)
+          const edgeAC = (y0>row)!==(y2>row)
+          const first = edgeAB ? x0+(row-y0)*ab : x1+(row-y1)*bc
+          const last = edgeAC ? x0+(row-y0)*ac : x1+(row-y1)*bc
+          start=Math.max(left,Math.floor(Math.min(first,last)-.5))
+          end=Math.min(right,Math.ceil(Math.max(first,last)-.5))
+        }
+        let wb = (start+.5-x0)*db+(y+.5-y0)*dx2/area
+        let wc = (start+.5-x0)*dc-(y+.5-y0)*dx1/area
+        for(let x=start;x<=end;x++,wb+=db,wc+=dc) {
           const wa=1-wb-wc
           if(wb<0 || wc<0 || wa<0) continue
           const pos=y*width+x
@@ -175,10 +189,16 @@ export class SoftwareRenderer {
             alpha*=tex.data[k+3]/255
           }
           const f=pos*4
-          if (opaque) zbuf[pos]=depth
-          dst[f]=r*alpha+dst[f]*(1-alpha)
-          dst[f+1]=g*alpha+dst[f+1]*(1-alpha)
-          dst[f+2]=blue*alpha+dst[f+2]*(1-alpha)
+          if (opaque) {
+            zbuf[pos]=depth
+            dst[f]=r
+            dst[f+1]=g
+            dst[f+2]=blue
+          } else if (alpha>0) {
+            dst[f]=r*alpha+dst[f]*(1-alpha)
+            dst[f+1]=g*alpha+dst[f+1]*(1-alpha)
+            dst[f+2]=blue*alpha+dst[f+2]*(1-alpha)
+          }
         }
       }
     }
@@ -191,6 +211,7 @@ export class SoftwareRenderer {
     this.view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
     this.eye.copy(camera.position)
     const overlays: T.Mesh[] = []
+    const opaque: T.Mesh[] = []
     const drawMesh = (mesh: T.Mesh) => {
       const mat = mesh.material as T.MeshPhongMaterial
       const data = model(mesh.geometry)
@@ -209,9 +230,12 @@ export class SoftwareRenderer {
     scene.traverseVisible(obj=>{
       if (obj instanceof T.Mesh) {
         if (obj.material.transparent) overlays.push(obj)
-        else drawMesh(obj)
+        else opaque.push(obj)
       }
     })
+    // Draw near surfaces first so depth testing rejects hidden fragments.
+    opaque.sort((a,b)=> Number(b.castShadow)-Number(a.castShadow))
+    opaque.forEach(drawMesh)
     overlays.forEach(drawMesh)
     this.ctx.putImageData(this.frame,0,0)
   }

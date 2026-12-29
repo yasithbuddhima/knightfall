@@ -133,7 +133,7 @@ function lettering(flipped: boolean) {
 export function buildBoard() {
   const board = new T.Group()
   const white = lettering(false), black = lettering(true)
-  board.add(surround(),buildTiles(),white,black)
+  board.add(buildTiles(),surround(),white,black)
   return { board, orient(flipped: boolean) {
     white.visible = !flipped
     black.visible = flipped
