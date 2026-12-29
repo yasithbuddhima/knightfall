@@ -84,7 +84,7 @@ export function Player({ replay, game, view, flipped, setView, flip, blocked, st
       className={'panel theater' + (expanded ? ' expanded' : '')}
       aria-label="Replay player"
     >
-      <div className="viewport">
+      <div className={view === 'pov' ? 'viewport player-pov' : 'viewport'}>
         <Viewport
           line={lineAt(audio.beats, time)}
           playing={playing}

@@ -1239,3 +1239,19 @@ a.action {
   border-color: #68ffe187;
   color: #68ffe1;
 }
+
+/* Keep the far rank below the POV controls and leave room for the subtitles. */
+@media (max-width: 630px) and (orientation: portrait) {
+  .viewport.player-pov {
+    aspect-ratio: 0.9;
+  }
+  .player-pov:has(.narration) .move-cue {
+    top: 47px;
+    height: 25px;
+  }
+}
+@media (min-width: 631px) {
+  .viewport:has(.narration) .move-cue.brilliant {
+    bottom: 64px;
+  }
+}
