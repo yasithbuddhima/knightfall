@@ -34,13 +34,13 @@ export class Stage {
   private cast = new CastLibrary()
   private shade = halo()
   private actors = new Map<string, Miniature>()
-  private sky: T.Texture
+  private sky = new T.CanvasTexture(document.createElement('canvas'))
   private width = 0
   private height = 0
 
   constructor(
     readonly canvas: HTMLCanvasElement,
-    sky: HTMLImageElement,
+    private backdrop: HTMLImageElement,
   ) {
     const context = canvas.getContext('webgl2', {
       antialias: true,
@@ -56,9 +56,7 @@ export class Stage {
     } else {
       this.renderer = new SoftwareRenderer(canvas)
     }
-    this.sky = new T.Texture(sky)
     this.sky.colorSpace = T.SRGBColorSpace
-    this.sky.needsUpdate = true
     this.scene.background = this.sky
     const contact = new T.Mesh(
       new T.PlaneGeometry(15, 14),
@@ -81,11 +79,24 @@ export class Stage {
     this.renderer.setSize(width, height, false)
     this.width = width
     this.height = height
-    // Keep the horizon in the top third with a small amount of overscan.
+    // Keep the moon round and the castle visible on tall phones. Give the
+    // terrace the remaining space below the skyline.
+    const image = this.backdrop
     const aspect = width / height
-    this.sky.repeat.set(Math.min(0.999, 0.51 + aspect * 0.29), Math.min(1, 0.61 + 0.62 / aspect))
+    const sw = image.width * Math.min(1, 0.51 + aspect * 0.29)
+    const sh = image.height * Math.min(1, 0.61 + 0.62 / aspect)
     const anchor = T.MathUtils.lerp(0.81, 0.5, T.MathUtils.smoothstep(aspect, 0.9, 1.4))
-    this.sky.offset.set((1 - this.sky.repeat.x) * anchor, 1 - this.sky.repeat.y)
+    const left = (image.width - sw) * anchor
+    const horizon = Math.round(image.height * 0.2)
+    const top = Math.round(Math.min(height * 0.42, (width / sw) * horizon))
+    const sky = this.sky.image as HTMLCanvasElement
+    this.sky.dispose()
+    sky.width = width
+    sky.height = height
+    const ctx = sky.getContext('2d', { willReadFrequently: this.software })!
+    ctx.drawImage(image, left, 0, sw, horizon, 0, 0, width, top)
+    ctx.drawImage(image, left, horizon, sw, sh - horizon, 0, top, width, height - top)
+    this.sky.needsUpdate = true
   }
 
   render({ game, time, view, flipped }: Shot) {

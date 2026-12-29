@@ -80,19 +80,8 @@ export class SoftwareRenderer {
   private clear(sky: T.Texture) {
     const { width, height } = this.frame
     if (width !== this.background?.width || height !== this.background?.height) {
-      const image = sky.image as HTMLImageElement
-      this.ctx.drawImage(
-        image,
-        sky.offset.x * image.width,
-        0,
-        sky.repeat.x * image.width,
-        sky.repeat.y * image.height,
-        0,
-        0,
-        width,
-        height,
-      )
-      this.background = this.ctx.getImageData(0, 0, width, height)
+      const image = sky.image as HTMLCanvasElement
+      this.background = image.getContext('2d')!.getImageData(0, 0, width, height)
     }
     this.frame.data.set(this.background.data)
     this.depth.fill(0)
