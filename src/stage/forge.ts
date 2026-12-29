@@ -31,7 +31,12 @@ export class Forge {
   }
 
   oval(tint: string, at: Point, radius: Point, rotation?: Point, detail = 12) {
-    return this.add(new T.SphereGeometry(1, detail, Math.ceil(detail * 0.67)).scale(...radius), tint, at, rotation)
+    return this.add(
+      new T.SphereGeometry(1, detail, Math.ceil(detail * 0.67)).scale(...radius),
+      tint,
+      at,
+      rotation,
+    )
   }
 
   gem(tint: string, at: Point, radius: Point, rotation?: Point) {
@@ -45,7 +50,7 @@ export class Forge {
   }
 
   band(tint: string, y: number, bottom: number, top: number, height: number, at: Point = origin, sides = 20) {
-    return this.add(new T.CylinderGeometry(top, bottom, height, sides), tint, [at[0], at[1]+y, at[2]])
+    return this.add(new T.CylinderGeometry(top, bottom, height, sides), tint, [at[0], at[1] + y, at[2]])
   }
 
   rod(tint: string, a: Point, b: Point, r: number, tip = r, sides = 8) {
@@ -58,15 +63,18 @@ export class Forge {
   }
 
   curl(tint: string, path: Point[], radius: number, detail = 10) {
-    const curve = new T.CatmullRomCurve3(path.map(p => new T.Vector3(...p)))
+    const curve = new T.CatmullRomCurve3(path.map((p) => new T.Vector3(...p)))
     return this.add(new T.TubeGeometry(curve, detail, radius, 6, false), tint, origin)
   }
 
   plate(tint: string, path: Pair[], at: Point, thickness = 0.03, rotation?: Point, bevel = 0.012) {
     const shape = new T.Shape(path.map(([x, y]) => new T.Vector2(x, y)))
     const g = new T.ExtrudeGeometry(shape, {
-      depth: thickness, bevelEnabled: !!bevel, bevelThickness: bevel,
-      bevelSize: bevel, bevelSegments: 1,
+      depth: thickness,
+      bevelEnabled: !!bevel,
+      bevelThickness: bevel,
+      bevelSize: bevel,
+      bevelSegments: 1,
     })
     g.translate(0, 0, -thickness / 2)
     return this.add(g, tint, at, rotation)
@@ -75,7 +83,7 @@ export class Forge {
   finish() {
     if (!this.parts.length) return undefined
     const g = mergeGeometries(this.parts)
-    this.parts.forEach(p => p.dispose())
+    this.parts.forEach((p) => p.dispose())
     this.parts = []
     return g
   }

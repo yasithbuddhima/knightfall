@@ -10,37 +10,41 @@ export function archiveURL(path: string) {
   return 'https://api.chess.com/pub/player/' + params[1].toLowerCase() + '/games/' + params[2]
 }
 
-export async function archive(req: IncomingMessage, res: ServerResponse, next: ()=>void) {
+export async function archive(req: IncomingMessage, res: ServerResponse, next: () => void) {
   const path = req.url ?? ''
   if (!path.startsWith('/api/archive/')) return next()
   const endpoint = archiveURL(path)
   const send = (status: number, content: string) => {
-    res.setHeader('Content-Type','application/json')
+    res.setHeader('Content-Type', 'application/json')
     res.statusCode = status
     res.end(content)
   }
-  if (req.method !== 'GET' || !endpoint) return send(400,'{}')
+  if (req.method !== 'GET' || !endpoint) return send(400, '{}')
   try {
     const response = await fetch(endpoint, {
-      headers: { 'User-Agent':'Knightfall/0.1 (public game replay viewer)', Accept:'application/json' },
+      headers: { 'User-Agent': 'Knightfall/0.1 (public game replay viewer)', Accept: 'application/json' },
       signal: AbortSignal.timeout(20000),
       redirect: 'error',
     })
     if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
       await response.body?.cancel()
-      return send([404,410,429].includes(response.status) ? response.status : 502,'{}')
+      return send([404, 410, 429].includes(response.status) ? response.status : 502, '{}')
     }
     const body = await response.text()
     const cache = response.headers.get('cache-control')
-    res.setHeader('Cache-Control',cache || 'public, max-age=120')
-    send(200,body)
+    res.setHeader('Cache-Control', cache || 'public, max-age=120')
+    send(200, body)
   } catch {
-    send(502,'{}')
+    send(502, '{}')
   }
 }
 
 export const chessArchive: Plugin = {
   name: 'chess-archive',
-  configureServer(server) { server.middlewares.use(archive) },
-  configurePreviewServer(server) { server.middlewares.use(archive) },
+  configureServer(server) {
+    server.middlewares.use(archive)
+  },
+  configurePreviewServer(server) {
+    server.middlewares.use(archive)
+  },
 }

@@ -7,12 +7,14 @@ import { Piece } from './Piece'
 type Preview = Shot & { playing: boolean }
 
 function draw(stage: Stage, shot: Preview) {
-  const {clientWidth:w,clientHeight:h} = stage.canvas
+  const { clientWidth: w, clientHeight: h } = stage.canvas
   if (!w || !h) return
   const scale = stage.software
-    ? shot.playing ? Math.min(1.5,660/w) : Math.min(2,1800/w)
-    : Math.min(1.7,Math.max(1.25,window.devicePixelRatio),2048/w)
-  stage.resize(Math.round(w*scale),Math.round(h*scale))
+    ? shot.playing
+      ? Math.min(1.5, 660 / w)
+      : Math.min(2, 1800 / w)
+    : Math.min(1.7, Math.max(1.25, window.devicePixelRatio), 2048 / w)
+  stage.resize(Math.round(w * scale), Math.round(h * scale))
   stage.render(shot)
 }
 
@@ -24,42 +26,66 @@ export function Viewport(shot: Preview) {
 
   useLayoutEffect(() => {
     latest.current = shot
-    if (stage.current) draw(stage.current,shot)
-  },[shot.game, shot.time, shot.view, shot.flipped, shot.playing])
+    if (stage.current) draw(stage.current, shot)
+  }, [shot.game, shot.time, shot.view, shot.flipped, shot.playing])
 
   useEffect(() => {
     let cancelled = false
     const target = canvas.current!
     const observer = new ResizeObserver(() => {
-      if (stage.current) draw(stage.current,latest.current)
+      if (stage.current) draw(stage.current, latest.current)
     })
-    loadSky().then(image => {
-      if (cancelled) return
-      stage.current = new Stage(target,image)
-      observer.observe(target)
-      setStatus('ready')
-    }).catch(error => {
-      console.error(error)
-      if (!cancelled) setStatus('failed')
-    })
+    loadSky()
+      .then((image) => {
+        if (cancelled) return
+        stage.current = new Stage(target, image)
+        observer.observe(target)
+        setStatus('ready')
+      })
+      .catch((error) => {
+        console.error(error)
+        if (!cancelled) setStatus('failed')
+      })
     return () => {
       cancelled = true
       observer.disconnect()
       stage.current?.dispose()
       stage.current = null
     }
-  },[])
+  }, [])
 
-  const {ply,intro,outro} = frameAt(shot.game,shot.time)
+  const { ply, intro, outro } = frameAt(shot.game, shot.time)
   const { move, number } = ply
-  return <>
-    <canvas ref={canvas} aria-label={intro ? 'Starting chess position' : 'Chess position at ' + number + '. ' + move.san}/>
-    {status === 'loading' && <div className="scene-notice"><LoaderCircle className="spin" aria-label="Loading scene"/></div>}
-    {status === 'failed' && <div className="scene-notice" role="alert">Unable to load the 3D scene. Reload to try again.</div>}
-    {outro ? <div className="outcome"><strong>{shot.game.result}</strong>{shot.game.ending && <span>{shot.game.ending}</span>}</div>
-      : !intro && <div className="move-cue glass">
-        <Piece type={move.piece} size={22} />
-        {number}{move.color==='w' ? '.' : '...'} {move.san}
-      </div>}
-  </>
+  return (
+    <>
+      <canvas
+        ref={canvas}
+        aria-label={intro ? 'Starting chess position' : 'Chess position at ' + number + '. ' + move.san}
+      />
+      {status === 'loading' && (
+        <div className="scene-notice">
+          <LoaderCircle className="spin" aria-label="Loading scene" />
+        </div>
+      )}
+      {status === 'failed' && (
+        <div className="scene-notice" role="alert">
+          Unable to load the 3D scene. Reload to try again.
+        </div>
+      )}
+      {outro ? (
+        <div className="outcome">
+          <strong>{shot.game.result}</strong>
+          {shot.game.ending && <span>{shot.game.ending}</span>}
+        </div>
+      ) : (
+        !intro && (
+          <div className="move-cue glass">
+            <Piece type={move.piece} size={22} />
+            {number}
+            {move.color === 'w' ? '.' : '...'} {move.san}
+          </div>
+        )
+      )}
+    </>
+  )
 }

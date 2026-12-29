@@ -12,17 +12,23 @@ test('character positions match the chess board through captures and special mov
   for (const pgn of [sample, castles, enPassant, promotion]) {
     const game = readGame(pgn)
     for (const ply of game.plies) {
-      const board = new Chess(ply.move.after).board().flat().filter(piece => piece)
-      assert.equal(new Set(ply.after.map(p => p.id)).size, board.length)
-      assert.deepEqual(ply.after.map(p => p.square + p.color + p.type).sort(),
-        board.map(p => p!.square + p!.color + p!.type).sort(), ply.move.san)
+      const board = new Chess(ply.move.after)
+        .board()
+        .flat()
+        .filter((piece) => piece)
+      assert.equal(new Set(ply.after.map((p) => p.id)).size, board.length)
+      assert.deepEqual(
+        ply.after.map((p) => p.square + p.color + p.type).sort(),
+        board.map((p) => p!.square + p!.color + p!.type).sort(),
+        ply.move.san,
+      )
     }
   }
   assert.equal(readGame(enPassant).plies.at(-1)?.victim?.square, 'd5')
   assert.equal(readGame(castles).plies.at(-1)?.rook?.to, 'd8')
   const last = readGame(promotion).plies[0]
   assert.equal(last.number, 53)
-  assert.equal(last.after.find(p => p.type === 'n')?.id, 'a2')
+  assert.equal(last.after.find((p) => p.type === 'n')?.id, 'a2')
 })
 
 test('step and scrub reach exact poses in either direction', () => {
@@ -45,7 +51,9 @@ test('step and scrub reach exact poses in either direction', () => {
 })
 
 test('imports time annotations, ignores analysis lines and honors early results', () => {
-  const game = readGame('[Termination "Bob won on time"]\n\n1. e4 {[%clk 0:04:50.2]} (1. d4) e5 {[%clk 0:04:59]} 0-1')
+  const game = readGame(
+    '[Termination "Bob won on time"]\n\n1. e4 {[%clk 0:04:50.2]} (1. d4) e5 {[%clk 0:04:59]} 0-1',
+  )
   assert.equal(game.plies.length, 2)
   assert.deepEqual(game.plies[1].clocks, { w: '04:50', b: '04:59' })
   assert.equal(game.result, 'Black wins')

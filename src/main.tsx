@@ -13,16 +13,23 @@ import { ExportVideo } from './ui/ExportVideo'
 import { ImportGame } from './ui/ImportGame'
 import type { View } from './stage/camera'
 
-const keys = [['Play / pause','Space'],['Previous / next move','←  →'],['Go to start','Home'],['Go to end','End'],['Toggle fullscreen','F'],['Toggle sound','M']]
+const keys = [
+  ['Play / pause', 'Space'],
+  ['Previous / next move', '←  →'],
+  ['Go to start', 'Home'],
+  ['Go to end', 'End'],
+  ['Toggle fullscreen', 'F'],
+  ['Toggle sound', 'M'],
+]
 
 function App() {
-  const [game,setGame] = useState(()=>readGame(sample))
-  const replay = useReplay(game,game.plies[16]?.end ?? 0)
-  const [view,setView] = useState<View>('cinematic')
-  const [flipped,setFlipped] = useState(false)
-  const [modal,setModal] = useState<'import'|'shortcuts'|'export'|null>(null)
-  const {ply,intro,progress} = frameAt(game,replay.time)
-  const settledIndex = progress >= contactTime(ply) ? ply.index : ply.index-1
+  const [game, setGame] = useState(() => readGame(sample))
+  const replay = useReplay(game, game.plies[16]?.end ?? 0)
+  const [view, setView] = useState<View>('cinematic')
+  const [flipped, setFlipped] = useState(false)
+  const [modal, setModal] = useState<'import' | 'shortcuts' | 'export' | null>(null)
+  const { ply, intro, progress } = frameAt(game, replay.time)
+  const settledIndex = progress >= contactTime(ply) ? ply.index : ply.index - 1
   const close = () => setModal(null)
   function load(next: Game) {
     replay.seek(0)
@@ -30,33 +37,80 @@ function App() {
     close()
   }
 
-  return <>
-    <header className="topbar">
-      <div className="top-inner">
-        <div className="brand"><img src="/knight.svg" alt=""/>Knightfall</div>
-        <div className="actions">
-          <button className="icon-button shortcuts" title="Keyboard shortcuts" aria-label="Keyboard shortcuts"
-            onClick={()=>{replay.pause();setModal('shortcuts')}}><Keyboard size={21}/></button>
-          <button aria-label="Import game" className="action secondary" onClick={()=>{replay.pause();setModal('import')}}>
-            <Upload size={17}/>Import<span> game</span>
-          </button>
-          <button aria-label="Export video" className="action primary" onClick={()=>{replay.pause();setModal('export')}}>
-            <Download size={17}/>Export<span> video</span>
-          </button>
+  return (
+    <>
+      <header className="topbar">
+        <div className="top-inner">
+          <div className="brand">
+            <img src="/knight.svg" alt="" />
+            Knightfall
+          </div>
+          <div className="actions">
+            <button
+              className="icon-button shortcuts"
+              title="Keyboard shortcuts"
+              aria-label="Keyboard shortcuts"
+              onClick={() => {
+                replay.pause()
+                setModal('shortcuts')
+              }}
+            >
+              <Keyboard size={21} />
+            </button>
+            <button
+              aria-label="Import game"
+              className="action secondary"
+              onClick={() => {
+                replay.pause()
+                setModal('import')
+              }}
+            >
+              <Upload size={17} />
+              Import<span> game</span>
+            </button>
+            <button
+              aria-label="Export video"
+              className="action primary"
+              onClick={() => {
+                replay.pause()
+                setModal('export')
+              }}
+            >
+              <Download size={17} />
+              Export<span> video</span>
+            </button>
+          </div>
         </div>
-      </div>
-    </header>
-    <main>
-      <Player game={game} time={replay.time} replay={replay} view={view} setView={setView}
-        flipped={flipped} flip={()=>setFlipped(!flipped)} blocked={!!modal}/>
-      <Score game={game} index={intro?-1:ply.index} settledIndex={settledIndex} seek={replay.seek}/>
-    </main>
-    {modal==='shortcuts' && <Modal title="Keyboard shortcuts" close={close}>
-      {keys.map(([name,key])=><div className="key-row" key={name}>{name}<kbd>{key}</kbd></div>)}
-    </Modal>}
-    {modal==='export' && <ExportVideo game={game} view={view} flipped={flipped} rate={replay.rate} close={close}/>}
-    {modal==='import' && <ImportGame load={load} close={close}/>}
-  </>
+      </header>
+      <main>
+        <Player
+          game={game}
+          time={replay.time}
+          replay={replay}
+          view={view}
+          setView={setView}
+          flipped={flipped}
+          flip={() => setFlipped(!flipped)}
+          blocked={!!modal}
+        />
+        <Score game={game} index={intro ? -1 : ply.index} settledIndex={settledIndex} seek={replay.seek} />
+      </main>
+      {modal === 'shortcuts' && (
+        <Modal title="Keyboard shortcuts" close={close}>
+          {keys.map(([name, key]) => (
+            <div className="key-row" key={name}>
+              {name}
+              <kbd>{key}</kbd>
+            </div>
+          ))}
+        </Modal>
+      )}
+      {modal === 'export' && (
+        <ExportVideo game={game} view={view} flipped={flipped} rate={replay.rate} close={close} />
+      )}
+      {modal === 'import' && <ImportGame load={load} close={close} />}
+    </>
+  )
 }
 
-createRoot(document.getElementById('root')!).render(<App/>)
+createRoot(document.getElementById('root')!).render(<App />)
