@@ -89,15 +89,32 @@ function buildTiles() {
   return board
 }
 
+// Leave the hidden center out of stacked plinth layers and the lettering
+// decal. In a close-up it would otherwise cover the entire frame five times.
+function border(size: number, opening: number) {
+  const a = size / 2,
+    b = opening / 2
+  const shape = new T.Shape()
+  shape.moveTo(-a, -a).lineTo(-a, a).lineTo(a, a).lineTo(a, -a).closePath()
+  const hole = new T.Path()
+  hole.moveTo(-b, -b).lineTo(b, -b).lineTo(b, b).lineTo(-b, b).closePath()
+  shape.holes.push(hole)
+  return shape
+}
+
 function surround() {
   const gold = '#b78549',
     dark = '#242034',
     light = '#e6b979'
   const frame = new Forge()
-  frame.box('#14111f', [0, -0.32, 0], [8.72, 0.32, 8.72])
-  frame.box(gold, [0, -0.44, 0], [8.78, 0.052, 8.78])
-  frame.box('#413239', [0, -0.505, 0], [8.84, 0.092, 8.84])
-  frame.box(gold, [0, -0.197, 0], [8.777, 0.087, 8.777])
+  function rail(color: string, y: number, size: number, depth: number) {
+    const g = new T.ExtrudeGeometry(border(size, 8.64), { depth, bevelEnabled: false })
+    frame.add(g, color, [0, y - depth / 2, 0], [-Math.PI / 2, 0, 0])
+  }
+  rail('#14111f', -0.32, 8.72, 0.32)
+  rail(gold, -0.44, 8.78, 0.052)
+  rail('#413239', -0.505, 8.84, 0.092)
+  rail(gold, -0.197, 8.777, 0.087)
   frame.box(dark, [0, -0.126, 0], [8.702, 0.184, 8.702])
   for (const s of [-1, 1]) {
     for (const d of [4.035, 4.301, 4.355]) {
@@ -149,8 +166,12 @@ function lettering(flipped: boolean) {
     }
   })
   map.anisotropy = 4
+  const geometry = new T.ShapeGeometry(border(8.8, 8.03))
+  const { position, uv } = geometry.attributes
+  for (let i = 0; i < position.count; i++)
+    uv.setXY(i, 0.5 + position.getX(i) / 8.8, 0.5 + position.getY(i) / 8.8)
   const labels = new T.Mesh(
-    new T.PlaneGeometry(8.8, 8.8),
+    geometry,
     new T.MeshBasicMaterial({
       map,
       transparent: true,

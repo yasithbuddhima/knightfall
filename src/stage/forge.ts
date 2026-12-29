@@ -10,9 +10,11 @@ const origin: Point = [0, 0, 0]
 export class Forge {
   private parts: T.BufferGeometry[] = []
 
-  add(geometry: T.BufferGeometry, tint: string, at: Point, rotation: Point = origin) {
-    const g = geometry.index ? geometry.toNonIndexed() : geometry
-    if (g !== geometry) geometry.dispose()
+  add(g: T.BufferGeometry, tint: string, at: Point, rotation: Point = origin) {
+    // Preserve shared vertices when batching. Expanding every primitive to
+    // triangle soup costs GPU work and makes software playback rebuild the
+    // index on the very first frame of a shot.
+    if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i))
     g.deleteAttribute('uv')
     g.rotateX(rotation[0])
     g.rotateY(rotation[1])
