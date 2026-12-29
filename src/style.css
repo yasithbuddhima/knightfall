@@ -288,3 +288,33 @@ footer { margin-top: 19px; gap: 12px }
   .action { padding-inline: 9px }
   .transport .icon-button:first-child, .transport .icon-button:last-child { display: none }
 }
+
+.source, .search-row, .archive-options { display: flex; gap: 9px }
+.source { margin: 0 0 20px; padding: 4px; border-radius: 10px; background: #101119; gap: 4px }
+.source button {
+  flex: 1; height: 37px; color: var(--muted); font-size: 13px;
+  gap: 7px; font-weight: 550; border-radius: 7px;
+}
+.source button[aria-pressed=true] { background:#302842; color: #c7b0ff; box-shadow: 0 1px 4px #09081922 }
+.search-row { margin-top: 8px }
+.search-row input, .archive-options select, .archive-options input { min-width: 0; height: 40px; padding: 0 9px; font-size: 13px }
+.archive-options { margin-top: 14px }
+.archive-options select { flex: 0 0 42% }
+.hint { margin-top: 13px; font-size: 13px; color: #aaaabb }
+.matches { max-height: 38dvh; margin-top: 9px; overflow-y: auto; scrollbar-width: thin; scrollbar-color:#47485b transparent }
+.matches button {
+  width:100%; text-align: left; justify-content: space-between;
+  padding: 11px 8px; border-top: 1px solid #2e303f; gap: 6px;
+}
+.matches button:focus-visible { outline-offset: -2px }
+.matches button:hover { background: #ffffff09 }
+.matches button span { display: grid; gap: 4px; overflow-wrap: anywhere }
+.matches strong { font-weight: 530 }
+.matches small { font-size: 12px; color: #aaaabb }
+.matches svg { color: #b999ff }
+@media(max-width:460px) {
+  .archive-options { flex-direction: column }
+  .archive-options select { flex-basis: 40px }
+  .search-row input, .archive-options input, .archive-options select, textarea { font-size: 16px }
+}
+

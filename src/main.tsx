@@ -9,7 +9,7 @@ import { Player } from './ui/Player'
 import { useReplay } from './ui/useReplay'
 import { Score } from './ui/Score'
 import { Modal } from './ui/Modal'
-import { PGNForm } from './ui/PGNForm'
+import { ImportGame } from './ui/ImportGame'
 import type { View } from './stage/camera'
 
 const keys = [['Play / pause','Space'],['Previous / next move','←  →'],['Go to start','Home'],['Go to end','End'],['Toggle fullscreen','F'],['Toggle sound','M']]
@@ -49,7 +49,7 @@ function App() {
     {modal==='shortcuts' && <Modal title="Keyboard shortcuts" close={close}>
       {keys.map(([name,key])=><div className="key-row" key={name}>{name}<kbd>{key}</kbd></div>)}
     </Modal>}
-    {modal==='import' && <Modal title="Import game" close={close}><PGNForm load={load}/></Modal>}
+    {modal==='import' && <ImportGame load={load} close={close}/>}
   </>
 }
 
