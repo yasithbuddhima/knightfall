@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { SoftwareRenderer } from './software'
-import { frameAt, type Game } from '../game/timeline'
+import type { Game } from '../game/timeline'
+import { actionAt } from './action'
 import { buildBoard, halo } from './board'
 import { direct, type View } from './camera'
 import { CastLibrary, Miniature } from './miniature'
@@ -100,7 +101,8 @@ export class Stage {
   }
 
   render({ game, time, view, flipped }: Shot) {
-    const { ply, progress, intro } = frameAt(game, time)
+    const action = actionAt(game, time)
+    const { ply, progress, intro } = action
     for (const model of this.actors.values()) model.root.visible = false
     for (const actor of ply.before) {
       const key = actor.color + actor.id
@@ -110,7 +112,7 @@ export class Stage {
         this.actors.set(key, model)
         this.scene.add(model.root)
       }
-      model.pose(actor, ply, progress, time, !intro)
+      model.pose(actor, action)
     }
     this.table.orient(flipped)
     this.effects.update(ply, progress, intro)

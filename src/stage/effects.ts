@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { contactTime, type Ply } from '../game/timeline'
 import { coordinates } from './board'
-import { smooth } from './miniature'
+import { smooth } from './action'
 
 function marker(opacity: number) {
   const mesh = new T.Mesh(

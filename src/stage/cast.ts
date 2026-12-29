@@ -14,7 +14,6 @@ const palettes = {
     gem: '#53c2ff',
     eyes: '#ffdb70',
     shadow: '#402b29',
-    base: '#846344',
   },
   b: {
     shell: '#302f48',
@@ -28,39 +27,11 @@ const palettes = {
     gem: '#eb59ff',
     eyes: '#ff70fa',
     shadow: '#0d0718',
-    base: '#1a1128',
   },
 }
 type Palette = typeof palettes.w
 const sides = [-1, 1]
 const pi = Math.PI
-
-function pedestal(g: Forge, p: Palette, pawn: boolean) {
-  const r = pawn ? 0.298 : 0.352
-  g.turn(p.base, [
-    [0, 0],
-    [r - 0.025, 0],
-    [r, 0.026],
-    [r, 0.06],
-    [r - 0.03, 0.09],
-    [0, 0.09],
-  ])
-  g.turn(p.trim, [
-    [r - 0.005, 0.041],
-    [r + 0.004, 0.05],
-    [r + 0.004, 0.068],
-    [r - 0.027, 0.083],
-    [0, 0.083],
-  ])
-  g.turn(p.shell, [
-    [r - 0.038, 0.08],
-    [r - 0.032, 0.095],
-    [r - 0.048, 0.132],
-    [r - 0.067, 0.144],
-    [0, 0.144],
-  ])
-  g.band(p.bronze, 0.146, r - 0.058, r - 0.062, 0.018)
-}
 
 function cape(g: Forge, p: Palette, h: number, width: number) {
   const points: [number, number][] = [
@@ -109,10 +80,13 @@ function sword(g: Forge, p: Palette, x: number, y: number, length: number) {
   g.box(p.steel, [x, y + length * 0.5 + 0.033, 0.16], [0.012, length - 0.19, 0.013])
 }
 
-function arms(g: Forge, p: Palette, height: number, width: number, heavy = false) {
+function arms(right: Forge, left: Forge, p: Palette, height: number, width: number, heavy = false) {
   for (const s of sides) {
+    const g = s > 0 ? right : left
     const x = width * s
-    g.rod(p.steel, [x, height, 0.01], [x, height - 0.21, 0.14], 0.086, 0.072)
+    g.rod(p.steel, [x, height, 0.01], [x, height - 0.18, 0.068], 0.087, 0.07)
+    g.rod(p.plate, [x, height - 0.158, 0.061], [x + s * 0.029, height - 0.19, 0.17], 0.082, 0.065)
+    g.rod(p.trim, [x, height - 0.167, 0.105], [x + s * 0.018, height - 0.18, 0.134], 0.085)
     g.oval(p.trim, [x, height - 0.038, 0.012], [0.129, 0.09, 0.15])
     g.oval(p.plate, [x, height, 0.012], [0.122, 0.108, 0.138])
     g.gem(p.trim, [x + s * 0.106, height, 0.025], [0.025, 0.07, 0.065])
@@ -124,11 +98,11 @@ function arms(g: Forge, p: Palette, height: number, width: number, heavy = false
   }
 }
 
-function helmet(g: Forge, p: Palette, y: number) {
+function helmet(g: Forge, eyes: Forge, p: Palette, y: number) {
   g.oval(p.shell, [0, y, 0], [0.226, 0.24, 0.217], undefined, 16)
   g.oval(p.shadow, [0, y, 0.096], [0.207, 0.13, 0.15])
   for (const s of sides) {
-    g.oval(p.eyes, [s * 0.075, y + 0.012, 0.233], [0.052, 0.018, 0.015], [0, s * 0.28, s * 0.27], 8)
+    eyes.oval(p.eyes, [s * 0.075, y + 0.012, 0.233], [0.052, 0.018, 0.015], [0, s * 0.28, s * 0.27], 8)
     g.oval(p.trim, [s * 0.212, y, 0], [0.029, 0.065, 0.064])
   }
   g.turn(
@@ -165,7 +139,7 @@ function helmet(g: Forge, p: Palette, y: number) {
   g.oval(p.cloak, [0, y + 0.222, -0.184], [0.049, 0.048, 0.11], [-0.61, 0, 0])
 }
 
-function soldier(g: Forge, head: Forge, weapon: Forge, p: Palette) {
+function soldier({ body: g, head, weapon, eyes, left, right, mantle }: Parts, p: Palette) {
   g.turn(p.shell, [
     [0.2, 0.29],
     [0.137, 0.415],
@@ -174,9 +148,9 @@ function soldier(g: Forge, head: Forge, weapon: Forge, p: Palette) {
     [0, 0.642],
   ])
   g.band(p.bronze, 0.36, 0.178, 0.169, 0.055)
-  cape(g, p, 0.385, 0.166)
-  arms(g, p, 0.545, 0.166)
-  helmet(head, p, 0.758)
+  cape(mantle, p, 0.385, 0.166)
+  arms(right, left, p, 0.545, 0.166)
+  helmet(head, eyes, p, 0.758)
   const kite: [number, number][] = [
     [0, -0.19],
     [-0.128, -0.052],
@@ -185,19 +159,19 @@ function soldier(g: Forge, head: Forge, weapon: Forge, p: Palette) {
     [0.128, 0.136],
     [0.128, -0.052],
   ]
-  g.plate(p.trim, kite, [-0.17, 0.398, 0.239], 0.031, [0, -0.32, 0])
-  g.plate(
+  left.plate(p.trim, kite, [-0.17, 0.398, 0.239], 0.031, [0, -0.32, 0])
+  left.plate(
     p.cloak,
     kite.map(([x, y]) => [x * 0.83, y * 0.84]),
     [-0.18, 0.398, 0.265],
     0.014,
     [0, -0.32, 0],
   )
-  g.gem(p.trim, [-0.185, 0.412, 0.29], [0.058, 0.104, 0.021])
+  left.gem(p.trim, [-0.185, 0.412, 0.29], [0.058, 0.104, 0.021])
   sword(weapon, p, 0.223, 0.383, 0.492)
 }
 
-function fortress(g: Forge, head: Forge, weapon: Forge, p: Palette) {
+function fortress({ body: g, head, weapon, eyes, left, right, mantle }: Parts, p: Palette) {
   g.turn(
     p.shell,
     [
@@ -213,8 +187,8 @@ function fortress(g: Forge, head: Forge, weapon: Forge, p: Palette) {
   g.band(p.trim, 0.32, 0.26, 0.25, 0.056, undefined, 12)
   g.band(p.steel, 0.445, 0.225, 0.24, 0.084, undefined, 12)
   g.box(p.trim, [0, 0.45, 0.226], [0.135, 0.104, 0.035])
-  arms(g, p, 0.716, 0.261, true)
-  cape(g, p, 0.566, 0.226)
+  arms(right, left, p, 0.716, 0.261, true)
+  cape(mantle, p, 0.566, 0.226)
   head.turn(
     p.shell,
     [
@@ -231,7 +205,7 @@ function fortress(g: Forge, head: Forge, weapon: Forge, p: Palette) {
   head.band(p.shadow, 0.948, 0.25, 0.253, 0.092, undefined, 18)
   head.band(p.trim, 1.045, 0.279, 0.304, 0.06, undefined, 12)
   for (const s of sides) {
-    head.oval(p.eyes, [s * 0.088, 0.943, 0.239], [0.056, 0.02, 0.022], [0, s * 0.32, s * 0.28])
+    eyes.oval(p.eyes, [s * 0.088, 0.943, 0.239], [0.056, 0.02, 0.022], [0, s * 0.32, s * 0.28])
     head.box(p.plate, [s * 0.165, 0.876, 0.18], [0.058, 0.127, 0.065], [0, s * 0.63, 0])
   }
   head.gem(p.trim, [0, 0.99, 0.264], [0.044, 0.117, 0.038])
@@ -246,24 +220,26 @@ function fortress(g: Forge, head: Forge, weapon: Forge, p: Palette) {
   weapon.box(p.trim, [0.322, 0.912, 0.21], [0.175, 0.057, 0.166])
 }
 
-function charger(g: Forge, head: Forge, p: Palette) {
-  // An arched, armored neck and a tapered muzzle give the knight a horse
-  // silhouette from the side, with split ears and a groomed mane from behind.
-  g.turn(
-    p.shell,
-    [
-      [0.24, 0.15],
-      [0.286, 0.235],
-      [0.21, 0.34],
-      [0.235, 0.431],
-      [0, 0.515],
-    ],
-    undefined,
-    16,
-  )
-  g.band(p.trim, 0.3, 0.266, 0.256, 0.057)
+function charger({ body: g, head, eyes, mantle }: Parts, p: Palette) {
+  // A short armored warhorse. The neck keeps the profile of a carved knight.
+  g.oval(p.shell, [0, 0.483, -0.083], [0.238, 0.234, 0.405])
+  g.oval(p.plate, [0, 0.536, 0.153], [0.251, 0.223, 0.202])
+  g.oval(p.cloak, [0, 0.627, -0.233], [0.247, 0.118, 0.253])
+  g.oval(p.trim, [0, 0.607, -0.264], [0.256, 0.065, 0.223])
+  g.gem(p.trim, [0, 0.518, 0.352], [0.11, 0.146, 0.038])
+  g.gem(p.gem, [0, 0.518, 0.376], [0.053, 0.088, 0.031])
+  for (const s of sides) {
+    g.rod(p.trim, [s * 0.21, 0.607, 0.251], [s * 0.223, 0.432, 0.089], 0.033)
+    g.rod(p.bronze, [s * 0.238, 0.642, -0.155], [s * 0.218, 0.363, -0.159], 0.033)
+    mantle.oval(
+      s < 0 ? p.cloak : p.silk,
+      [s * 0.026, 0.384, -0.512],
+      [0.066, 0.273, 0.069],
+      [0.46, s * 0.17, s * 0.127],
+    )
+  }
   const profile: [number, number][] = [
-    [-0.274, 0.38],
+    [-0.25, 0.486],
     [-0.32, 0.61],
     [-0.302, 0.952],
     [-0.22, 1.134],
@@ -273,7 +249,7 @@ function charger(g: Forge, head: Forge, p: Palette) {
     [0.076, 0.92],
     [0.106, 0.727],
     [0.246, 0.514],
-    [0.226, 0.36],
+    [0.207, 0.462],
   ]
   g.plate(p.shell, profile, [0, 0, 0], 0.324, [0, -pi / 2, 0], 0.04)
   for (const s of sides) {
@@ -313,7 +289,7 @@ function charger(g: Forge, head: Forge, p: Palette) {
     head.oval(p.shadow, [s * 0.069, 0.915, 0.509], [0.027, 0.019, 0.019], undefined, 8)
     head.gem(p.shell, [s * 0.131, 1.345, 0.035], [0.074, 0.159, 0.085], [0.04, 0, -s * 0.197])
     head.oval(p.shadow, [s * 0.17, 1.14, 0.266], [0.057, 0.047, 0.046])
-    head.oval(p.eyes, [s * 0.184, 1.14, 0.283], [0.044, 0.025, 0.029])
+    eyes.oval(p.eyes, [s * 0.184, 1.14, 0.283], [0.044, 0.025, 0.029])
     head.rod(p.trim, [s * 0.165, 1.215, 0.23], [s * 0.194, 1.155, 0.038], 0.028)
     head.rod(p.bronze, [s * 0.191, 1.136, 0.067], [s * 0.138, 0.932, 0.366], 0.026)
     head.oval(p.trim, [s * 0.182, 0.951, 0.363], [0.038, 0.062, 0.051])
@@ -406,7 +382,7 @@ function staff(g: Forge, p: Palette, bishop: boolean) {
   }
 }
 
-function court(g: Forge, head: Forge, weapon: Forge, p: Palette, role: PieceSymbol) {
+function court({ body: g, head, weapon, eyes, left, right, mantle }: Parts, p: Palette, role: PieceSymbol) {
   const king = role === 'k'
   const bishop = role === 'b'
   const waist = king ? 0.203 : 0.149
@@ -421,8 +397,8 @@ function court(g: Forge, head: Forge, weapon: Forge, p: Palette, role: PieceSymb
   g.band(p.trim, 0.241, 0.28, 0.272, 0.047)
   g.band(p.trim, 0.655, waist + 0.023, waist + 0.032, 0.074)
   g.gem(p.gem, [0, 0.657, waist + 0.028], [0.057, 0.073, 0.034])
-  cape(g, p, 0.685, king ? 0.294 : 0.235)
-  arms(g, p, 0.86, 0.224)
+  cape(mantle, p, 0.685, king ? 0.294 : 0.235)
+  arms(right, left, p, 0.86, 0.224)
   for (const s of sides) {
     g.rod(p.trim, [s * 0.192, 0.914, 0.09], [0, 0.789, 0.201], 0.021)
     g.rod(p.trim, [s * 0.117, 0.626, 0.147], [s * 0.16, 0.27, 0.217], 0.012)
@@ -432,7 +408,7 @@ function court(g: Forge, head: Forge, weapon: Forge, p: Palette, role: PieceSymb
   head.oval(p.hair, [0, 1.106, -0.021], [0.213, 0.235, 0.21])
   head.oval(p.shadow, [0, 1.094, 0.112], [0.174, 0.173, 0.12])
   for (const s of sides) {
-    head.oval(p.eyes, [s * 0.068, 1.116, 0.22], [0.039, 0.018, 0.019], [0, s * 0.14, s * 0.153], 8)
+    eyes.oval(p.eyes, [s * 0.068, 1.116, 0.22], [0.039, 0.018, 0.019], [0, s * 0.14, s * 0.153], 8)
     head.oval(p.shell, [s * 0.178, 1.119, 0.046], [0.054, 0.166, 0.143])
     if (!bishop)
       for (let i = 0; i < 3; i++) {
@@ -457,38 +433,65 @@ function court(g: Forge, head: Forge, weapon: Forge, p: Palette, role: PieceSymb
   else staff(weapon, p, bishop)
 }
 
+function parts() {
+  return {
+    body: new Forge(),
+    head: new Forge(),
+    weapon: new Forge(),
+    right: new Forge(),
+    left: new Forge(),
+    mantle: new Forge(),
+    eyes: new Forge(),
+  }
+}
+
+type Parts = ReturnType<typeof parts>
 export type Cast = ReturnType<typeof sculpt>
 
+function boot(p: Palette, role: PieceSymbol) {
+  const leg = new Forge()
+  if (role === 'n') {
+    leg.oval(p.shell, [0, 0.359, 0.006], [0.096, 0.156, 0.098], undefined, 9)
+    leg.rod(p.steel, [0, 0.346, 0.012], [0, 0.089, -0.025], 0.079, 0.055)
+    leg.band(p.trim, 0.152, 0.075, 0.078, 0.043, [0, 0, -0.017], 10)
+    leg.oval(p.plate, [0, 0.244, 0.029], [0.072, 0.081, 0.059], undefined, 8)
+    leg.band(p.shadow, 0.061, 0.093, 0.066, 0.116, undefined, 10)
+    leg.band(p.bronze, 0.027, 0.096, 0.09, 0.047, undefined, 10)
+  } else {
+    leg.rod(p.steel, [0, 0.385, 0], [0, 0.098, -0.021], 0.086, 0.061)
+    leg.oval(p.plate, [0, 0.213, 0.038], [0.074, 0.094, 0.074], undefined, 9)
+    leg.gem(p.trim, [0, 0.208, 0.101], [0.037, 0.055, 0.016])
+    leg.band(p.trim, 0.14, 0.078, 0.082, 0.036, undefined, 10)
+    leg.oval(p.shell, [0, 0.077, 0.042], [0.084, 0.077, 0.127], undefined, 9)
+    leg.oval(p.bronze, [0, 0.034, 0.044], [0.086, 0.033, 0.131], undefined, 10)
+  }
+  return leg.finish()!
+}
+
 export function sculpt(color: Color, role: PieceSymbol) {
-  const foot = new Forge(),
-    body = new Forge(),
-    head = new Forge(),
-    weapon = new Forge()
+  const kit = parts()
   const p = palettes[color]
-  pedestal(foot, p, role === 'p')
   switch (role) {
     case 'n':
-      charger(body, head, p)
+      charger(kit, p)
       break
     case 'p':
-      soldier(body, head, weapon, p)
+      soldier(kit, p)
       break
     case 'r':
-      fortress(body, head, weapon, p)
+      fortress(kit, p)
       break
     default:
-      court(body, head, weapon, p, role)
-  }
-  const boot = new Forge()
-  if (role === 'r' || role === 'p') {
-    boot.oval(p.steel, [0, 0.226, 0.036], [0.077, 0.094, 0.114])
-    boot.band(p.trim, 0.264, 0.083, 0.075, 0.039)
+      court(kit, p, role)
   }
   return {
-    foot: foot.finish()!,
-    body: body.finish()!,
-    head: head.finish()!,
-    weapon: weapon.finish(),
-    boot: boot.finish(),
+    body: kit.body.finish()!,
+    head: kit.head.finish()!,
+    weapon: kit.weapon.finish(),
+    left: kit.left.finish(),
+    right: kit.right.finish(),
+    mantle: kit.mantle.finish()!,
+    eyes: kit.eyes.finish()!,
+    boot: boot(p, role),
   }
 }

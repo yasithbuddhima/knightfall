@@ -1,7 +1,7 @@
 import * as T from 'three'
 import type { Ply } from '../game/timeline'
 import { coordinates } from './board'
-import { smooth, travel } from './miniature'
+import { smooth, travel } from './action'
 
 export type View = 'cinematic' | 'overview'
 const radians = T.MathUtils.degToRad

@@ -30,8 +30,8 @@ export type Game = {
 }
 
 export const MAX_PGN_SIZE = 512 * 1024
-export const INTRO = 0.8
-export const OUTRO = 2.4
+export const INTRO = 2.65
+export const OUTRO = 3.2
 
 function value(tag?: string) {
   return tag && !/^[?.*-]+$/.test(tag) ? tag.trim() : ''
@@ -96,6 +96,22 @@ function planMove(before: Position, move: Move) {
   return { actor, victim, rook, after }
 }
 
+// A short answer keeps a skirmish flowing. A long charge needs room to run,
+// and a threatened king gets a reaction beat after the attack lands.
+function moveDuration(move: Move, previous: Move | undefined) {
+  const reach = Math.hypot(
+    move.from.charCodeAt(0) - move.to.charCodeAt(0),
+    Number(move.from[1]) - Number(move.to[1]),
+  )
+  const reply = previous?.captured && move.to === previous.to
+  const castle = move.isKingsideCastle() || move.isQueensideCastle()
+  const base = { p: 1.88, n: 2.55, b: 2.19, r: 2.45, q: 2.21, k: 2.42 }[move.piece]
+  const crossing = 0.25 * Math.max(0, reach - 1.2)
+  const clash = move.captured ? (reply ? 0.86 : 1.6) : 0
+  const aftermath = move.san.endsWith('#') ? 2.92 : move.san.endsWith('+') ? 1.18 : 0
+  return (castle ? 3.21 : base + crossing + clash) + aftermath + (move.promotion ? 1.94 : 0)
+}
+
 export function readGame(pgn: string): Game {
   if (pgn.length > MAX_PGN_SIZE) throw new Error('Choose a single game under 512 KB.')
   if (!pgn.trim()) throw new Error('Paste the moves or choose a PGN file.')
@@ -128,9 +144,7 @@ export function readGame(pgn: string): Game {
     const before = position
     const plan = planMove(before, move)
     const start = time
-    time += move.promotion ? 3.4 : plan.rook ? 2.9 : plan.victim ? 2.6 : 2
-    if (/[+#]$/.test(move.san)) time += 0.5
-    time = Math.round(time * 10) / 10
+    time = Math.round((time + moveDuration(move, moves[index - 1])) * 100) / 100
     const clock = comments.get(move.after)?.match(/\[%clk (\d+:\d\d:\d\d)(?:\.\d+)?\]/)?.[1]
     if (clock) clocks[move.color] = clock.replace(/^0:/, '')
     else delete clocks[move.color]
@@ -166,9 +180,16 @@ export function readGame(pgn: string): Game {
   }
 }
 
+// Timing is expressed against the action, excluding a king's reaction hold.
+export function actionFraction(ply: Ply) {
+  const hold = ply.move.san.endsWith('#') ? 2.92 : ply.move.san.endsWith('+') ? 1.18 : 0
+  return 1 - hold / (ply.end - ply.start)
+}
+
 export function contactTime(ply: Ply) {
-  if (ply.victim) return ply.move.promotion ? 0.387 : 0.49
-  return ply.move.promotion ? 0.58 : 0.67
+  const strike = ply.actor.type === 'n' ? 0.55 : 0.49
+  const impact = ply.victim ? strike : 0.72
+  return impact * (ply.move.promotion ? 0.68 : 1) * actionFraction(ply)
 }
 
 export function frameAt(game: Game, time: number) {

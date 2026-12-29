@@ -1,47 +1,20 @@
 import * as T from 'three'
 import type { Color, PieceSymbol } from 'chess.js'
-import { contactTime, type Actor, type Ply } from '../game/timeline'
+import type { Actor } from '../game/timeline'
 import { coordinates } from './board'
 import { sculpt, type Cast } from './cast'
+import { angle, clamp, mix, pulse, smooth, type Action } from './action'
 
 const pi = Math.PI
-export const smooth = (v: number, from: number, to: number) => T.MathUtils.smoothstep(v, from, to)
-const pulse = (v: number, from: number, to: number) => Math.sin(pi * smooth(v, from, to))
 
-// The center of the moving miniature follows the same curve the camera uses.
-export function travel(ply: Ply, progress: number) {
-  const { actor, move, victim } = ply
-  const start = coordinates(move.from),
-    end = coordinates(move.to)
-  const impact = move.promotion ? 0.58 : 0.67
-  const u = smooth(progress, 0.18, impact)
-  let stride = actor.type === 'r' ? u * u : actor.type === 'q' ? Math.sin((u * pi) / 2) : u
-  const dx = end.x - start.x,
-    dz = end.z - start.z
-  const d = Math.hypot(dx, dz)
-  const arch = Math.sin(pi * u)
-  const curve = actor.type === 'q' || actor.type === 'n' ? 0.145 * arch : 0
-  if (victim && actor.type !== 'n' && !move.isEnPassant()) {
-    const contact = contactTime(ply)
-    const reach = 0.793 / d
-    const approach = smooth(progress, 0.136, contact)
-    const advance = smooth(progress, contact + 0.042, impact + 0.058)
-    stride = (actor.type === 'r' ? approach * approach : approach) * (1 - reach) + advance * reach
-  }
-  return {
-    x: start.x + dx * stride + (dz / d) * curve,
-    z:
-      start.z +
-      dz * stride -
-      (dx / d) * curve +
-      (ply.rook ? 0.228 * pulse(progress, 0.25, 0.86) * Math.sign(-start.z) : 0),
-    y: actor.type === 'n' ? 1.15 * arch : actor.type === 'b' ? 0.24 * arch : 0.045 * arch,
-    dx,
-    dz,
-    u,
-    impact,
-    arch,
-  }
+const anatomy = {
+  // neck, eyes, shoulder height and width, hand height and width
+  p: [0.62, 0.77, 0.545, 0.166, 0.383, 0.223],
+  r: [0.79, 0.943, 0.716, 0.261, 0.526, 0.322],
+  n: [1.01, 1.14, 0.58, 0.14, 0, 0],
+  k: [0.965, 1.116, 0.86, 0.224, 0.69, 0.3],
+  q: [0.965, 1.116, 0.86, 0.224, 0.69, 0.282],
+  b: [0.965, 1.116, 0.86, 0.224, 0.69, 0.3],
 }
 
 export class CastLibrary {
@@ -49,6 +22,8 @@ export class CastLibrary {
   readonly materials = {
     w: new T.MeshPhongMaterial({ vertexColors: true, specular: '#8e795c', shininess: 33 }),
     b: new T.MeshPhongMaterial({ vertexColors: true, specular: '#68638f', shininess: 29 }),
+    wEyes: new T.MeshBasicMaterial({ color: '#ffe892' }),
+    bEyes: new T.MeshBasicMaterial({ color: '#ff82f9' }),
   }
 
   get(color: Color, role: PieceSymbol) {
@@ -63,13 +38,31 @@ export class CastLibrary {
   }
 }
 
+function stance(actor: Actor, square: string) {
+  const { x, z } = coordinates(square)
+  const front = actor.color === 'w' ? pi : 0
+  if (actor.type === 'n') return front + (x > 0 ? -1 : 1) * (actor.color === 'w' ? -1 : 1) * 1.09
+  return front + clamp(angle(front, Math.atan2(-x, -z)), -0.41, 0.41) * Math.min(1, Math.abs(x) / 2)
+}
+
+function look(actor: Actor, square: string, target: { x: number; z: number }) {
+  const { x, z } = coordinates(square)
+  if (x === target.x && z === target.z) return 0
+  const a = angle(stance(actor, square), Math.atan2(target.x - x, target.z - z))
+  return clamp(a, -0.83, 0.83) * (1 - smooth(Math.abs(a), 2.21, pi))
+}
+
 export class Miniature {
   readonly root = new T.Group()
   private figure = new T.Group()
   private body = new T.Group()
   private head = new T.Group()
-  private arm = new T.Group()
-  private boots = new T.Group()
+  private eyes = new T.Group()
+  private sword = new T.Group()
+  private left = new T.Group()
+  private right = new T.Group()
+  private cape = new T.Group()
+  private legs = new T.Group()
   private shadow: T.Mesh<T.PlaneGeometry, T.MeshBasicMaterial>
   private role?: PieceSymbol
 
@@ -96,132 +89,300 @@ export class Miniature {
     if (this.role === role) return
     this.role = role
     const shape = this.library.get(this.color, role)
-    const material = this.library.materials[this.color]
-    this.figure.clear()
-    this.body.clear()
-    this.head.clear()
-    this.arm.clear()
-    this.boots.clear()
+    const [neck, eye, shoulder, width, hand, grip] = anatomy[role]
+    for (const group of [
+      this.figure,
+      this.body,
+      this.head,
+      this.eyes,
+      this.left,
+      this.right,
+      this.cape,
+      this.sword,
+      this.legs,
+    ])
+      group.clear()
     const mount = (parent: T.Group, geo: T.BufferGeometry, x = 0, y = 0, z = 0) => {
-      const part = new T.Mesh(geo, material)
-      part.position.set(x, y, z)
-      part.castShadow = true
+      const mat = this.library.materials
+      const part = new T.Mesh(
+        geo,
+        parent === this.eyes ? (this.color === 'w' ? mat.wEyes : mat.bEyes) : mat[this.color],
+      )
+      part.position.set(-x, -y, -z)
+      part.castShadow = parent !== this.eyes
       parent.add(part)
     }
-    mount(this.figure, shape.foot)
-    mount(this.body, shape.body, 0, -0.2)
-    this.figure.add(this.body, this.boots)
-    this.body.add(this.head, this.arm)
-    const neck = role === 'p' ? 0.62 : role === 'r' ? 0.81 : 0.967
-    this.head.position.y = neck - 0.2
-    mount(this.head, shape.head, 0, -neck)
-    if (shape.weapon) {
-      const hand = role === 'p' ? 0.383 : role === 'r' ? 0.526 : 0.69
-      this.arm.position.set(0.24, hand - 0.2, 0.18)
-      mount(this.arm, shape.weapon, -0.24, -hand, -0.18)
+    this.figure.add(this.body, this.legs)
+    this.body.add(this.head, this.right, this.left, this.cape)
+    this.head.add(this.eyes)
+    this.right.add(this.sword)
+    mount(this.body, shape.body, 0, 0.32)
+    this.head.position.set(0, neck - 0.32, role === 'n' ? 0.02 : 0)
+    mount(this.head, shape.head, 0, neck, this.head.position.z)
+    this.eyes.position.set(0, eye - neck, -this.head.position.z)
+    mount(this.eyes, shape.eyes, 0, eye)
+    const back = role === 'n' ? -0.42 : -0.125
+    this.cape.position.set(0, shoulder - 0.32, back)
+    mount(this.cape, shape.mantle, 0, shoulder, back)
+    if (shape.weapon && shape.left && shape.right) {
+      this.left.position.set(-width, shoulder - 0.32, 0)
+      this.right.position.set(width, shoulder - 0.32, 0)
+      this.sword.position.set(grip - width, hand - shoulder, 0.18)
+      mount(this.left, shape.left, -width, shoulder)
+      mount(this.right, shape.right, width, shoulder)
+      mount(this.sword, shape.weapon, grip, hand, 0.18)
     }
-    if (shape.boot) for (const s of [-1, 1]) mount(this.boots, shape.boot, s * 0.095)
+    for (let i = 0; i < (role === 'n' ? 4 : 2); i++) {
+      const leg = new T.Group()
+      mount(leg, shape.boot, 0, role === 'n' ? 0.386 : 0.31)
+      this.legs.add(leg)
+    }
   }
 
-  pose(actor: Actor, ply: Ply, progress: number, seconds: number, active: boolean) {
-    const isMover = active && actor === ply.actor
-    const taken = active && actor === ply.victim
-    const castling = active && ply.rook?.actor === actor
-    const t = isMover || castling ? progress : 0
+  pose(actor: Actor, scene: Action) {
+    const { ply, path, seconds, progress, sinceImpact, elapsed, check, mate } = scene
     const { move } = ply
-    const path = travel(ply, t)
-    const contact = contactTime(ply)
-    const vanish = taken ? smooth(progress, contact, contact + 0.146) : 0
-    this.root.visible = vanish < 1
+    const moving = actor === ply.actor
+    const taken = actor === ply.victim
+    const castling = ply.rook?.actor === actor
+    const active = moving || castling
+    const t = active ? path.t : 0
+    const after = active ? ply.after.find((a) => a.id === actor.id)! : actor
+    const promoted = moving && move.promotion && progress >= 0.731
+    const type = promoted ? move.promotion! : actor.type
+    const horse = type === 'n'
+    const fall = taken ? clamp(sinceImpact / 0.86, 0, 1) : 0
+    this.root.visible = fall < 1
     if (!this.root.visible) return
-    const upgrade = isMover && move.promotion && t >= 0.73
-    const type = upgrade ? move.promotion! : actor.type
     this.dress(type)
-    const turn = this.color === 'w' ? pi : 0
-    let { x, z } = coordinates(actor.square)
+    const home = coordinates(actor.square)
+    let { x, z } = home
     let y = 0
-    if (isMover) {
+    let distance = path.distance
+    let walk = moving ? path.fraction : 0
+    const direction = actor.color === 'w' ? 1 : -1
+    if (moving) {
       x = path.x
       z = path.z
       y = path.y
     } else if (castling && ply.rook) {
-      const f = smooth(t, 0.34, 0.79)
-      x = T.MathUtils.lerp(x, coordinates(ply.rook.to).x, f)
-      // The rook passes behind the king along the brass frame.
-      const pass = pulse(t, 0.31, 0.803)
-      z += pass * (turn ? 0.546 : -0.546)
-      y = 0.08 * pass
+      walk = smooth(t, 0.27, 0.82)
+      const end = coordinates(ply.rook.to)
+      x = mix(x, end.x, walk)
+      distance = Math.abs(end.x - home.x)
+      z += pulse(t, 0.21, 0.89) * direction * 0.57
     }
-    this.root.position.set(x, 0, z)
-    this.shadow.scale.setScalar((type === 'p' ? 0.97 : 1.1) * (1 - vanish))
-    this.shadow.material.opacity = (0.78 - y * 0.39) * (1 - vanish)
-    const phase = actor.id.charCodeAt(0) * 2.57 + Number(actor.id[1])
-    const rhythm = { p: 2.49, n: 1.58, r: 1.24, b: 1.8, q: 2.01, k: 1.54 }[type]
-    const idle = Math.sin(seconds * rhythm + phase)
-    const boost = move.promotion && isMover ? 1 - pulse(t, 0.63, 0.83) * 0.99 : 1
-    const crouch = pulse(t, 0.02, 0.29)
-    const rebound = pulse(t, path.impact - 0.062, path.impact + 0.135)
-    const impact = pulse(t, contact - 0.112, contact + 0.112)
-    const attack = ply.victim ? impact : 0
-    const checked =
-      actor.type === 'k' && /[+#]$/.test(move.san) && actor.color !== move.color && active
-        ? pulse(progress, 0.593, 1)
-        : 0
-    const scale = (1 - vanish) * boost
-    this.figure.scale.set(scale, scale * (1 - 0.08 * crouch - 0.1 * rebound), scale)
-    this.figure.position.y = y + vanish * (type === 'b' || type === 'q' ? 1.17 : 0.544)
-    if (taken) {
-      const d = Math.hypot(path.dx, path.dz)
-      this.figure.position.x = (vanish * 0.28 * path.dx) / d
-      this.figure.position.z = (vanish * 0.28 * path.dz) / d
-    } else {
-      this.figure.position.x = this.figure.position.z = 0
-    }
-    const facing = castling && ply.rook ? Math.atan2(-path.dx, 0) : Math.atan2(path.dx, path.dz)
-    // Use fixed endpoints, so a knight crossing the middle files can change
-    // its resting direction without a visible snap during the jump.
-    const rest = (file: number) =>
-      turn +
-      (type === 'n'
-        ? file < 0
-          ? turn
-            ? -1.18
-            : 1.2
-          : turn
-            ? 1.87
-            : -1.1
-        : -0.062 * file * (turn ? -1 : 1))
-    const from = rest(coordinates(actor.square).x)
-    const to = rest(x)
-    const angle = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - a))
-    this.figure.rotation.y =
-      from +
-      angle(from, facing) * smooth(t, 0.018, 0.245) +
-      angle(facing, to) * smooth(t, 0.717, 0.955) +
-      vanish * 1.8
 
-    const stride = Math.sin(path.u * 4 * pi)
-    const march = type === 'p' || type === 'k' ? stride : 0
-    const lean = { p: 0.12, k: 0.05, q: 0.115, n: -0.26, r: 0.225, b: -0.1 }[type]
-    this.body.position.y = 0.2 + idle * 0.008 + Math.abs(march) * 0.052
-    this.body.rotation.set(
-      path.arch * lean + attack * 0.283 - crouch * 0.123 - checked * 0.156 + rebound * 0.156 - vanish * 1.34,
-      type === 'q' ? path.arch * 1.51 : march * 0.092,
-      0.078 * march + (type === 'b' ? path.arch * 0.161 : 0),
+    const seed = actor.id.charCodeAt(0) * 2.581 + Number(actor.id[1]) * 4.793
+    const rhythm = { p: 2.51, n: 1.74, r: 1.322, b: 1.21, q: 1.83, k: 1.48 }[type]
+    const breath = Math.sin(seconds * rhythm + seed)
+    const fidget = Math.sin(seconds * 0.842 + seed * 4.67)
+    const curious = pulse((seconds + seed) % 7.5, 0.3, 2.41) * (Math.sin(seed) > 0 ? 1 : -1)
+    const wake = smooth(seconds, 0.24 + (seed % 1) * 0.82, 1.85 + (seed % 1) * 0.58)
+    const blink = 1 - pulse((seconds + seed) % (3.64 + 0.85 * Math.sin(seed)), 0.022, 0.218)
+    const focus = Math.hypot(home.x - scene.focal.x, home.z - scene.focal.z)
+    const nearby = active || taken ? 0 : 1 - smooth(focus, 0.98, 3.4)
+    const alert = smooth(elapsed, 0.065 + 0.045 * (seed % 3), 0.623) * (1 - smooth(path.t, 0.765, 1))
+    const dodge =
+      nearby *
+      pulse(sinceImpact - focus * 0.047, -0.12, 0.419) *
+      (ply.victim ? 1 : horse ? 0.34 : 0.11) *
+      (1 - smooth(progress, 0.84, 1))
+    const guard = taken ? smooth(path.t, 0.066, path.contact - 0.092) * (1 - smooth(fall, 0, 0.24)) : 0
+    const threatened = type === 'k' && actor.color !== ply.actor.color && check
+    const worry = threatened ? smooth(sinceImpact, -0.149, 0.47) : 0
+    const relief =
+      type === 'k' && actor.color === ply.actor.color && /[+#]$/.test(scene.previous?.move.san ?? '')
+        ? 1 - smooth(elapsed, 0.065, 0.525)
+        : 0
+    const checked = worry + relief
+    const commanded =
+      type === 'k' && actor.color === ply.actor.color && !active && (check || !!ply.victim || !scene.previous)
+    const order = commanded ? pulse(path.t, 0, 0.532) : 0
+    const finish = scene.loser
+      ? smooth(seconds, ply.end - (mate ? 2.1 : 0.35), ply.end + (mate ? 0 : 1.23))
+      : 0
+    const bow = scene.loser === this.color ? finish * (type === 'k' ? 1 : 0.48) : 0
+    const salute = scene.loser !== this.color ? finish : 0
+    const flinch = guard * 0.18 + nearby * alert * 0.1 + dodge * 0.224
+    const shatter = smooth(fall, 0.39, 1)
+    const recoil = 1 - (1 - fall) ** 3
+    const transform = moving && move.promotion ? 1 - pulse(progress, 0.634, 0.828) * 0.98 : 1
+    const size = (1 - shatter) * transform
+    const retreat = Math.atan2(home.x - scene.incoming.x, home.z - scene.incoming.z)
+    const travelYaw = castling ? Math.atan2(-path.dx, 0) : Math.atan2(path.dx, path.dz)
+    const from = stance(actor, actor.square)
+    const to = stance(after, after.square)
+    let facing = travelYaw
+    if (moving && move.isEnPassant()) {
+      const target = coordinates(ply.victim!.square)
+      facing += angle(facing, Math.atan2(target.x - x, target.z - z)) * pulse(t, 0.285, 0.679)
+    }
+    const face = smooth(t, 0.023, horse ? 0.282 : 0.214)
+    const settle = smooth(t, horse ? 0.633 : 0.744, 0.994)
+    let yaw = from + angle(from, facing) * face + angle(facing, to) * settle
+    if (taken) yaw = from + angle(from, retreat + pi) * smooth(path.t, 0.017, 0.31) + recoil * 0.573
+    const turn = look(actor, actor.square, scene.attention)
+    const toward = look(after, after.square, scene.focal)
+    const sight = mix(turn, toward, smooth(elapsed, 0.093 + 0.09 * (seed % 2), 0.85 + 0.12 * (seed % 2)))
+    const following = active ? mix(turn * (1 - face), toward, settle) : taken ? turn * (1 - guard) : sight
+    const tracking = following * (horse ? 0.7 : 1) * (1 - 0.7 * bow) * wake
+    this.root.position.set(x, 0, z)
+    this.shadow.scale.setScalar((type === 'p' ? 0.84 : 1.07) * (1 - shatter))
+    this.shadow.material.opacity = (0.83 - y * 0.42) * (1 - shatter)
+    this.figure.position.set(
+      Math.sin(retreat) * recoil * 0.486,
+      y + fall * (1 - fall) * 0.43,
+      Math.cos(retreat) * recoil * 0.486,
     )
-    this.head.rotation.x =
-      (type === 'n' ? 0.092 : -0.029) * idle +
-      0.087 * rebound -
-      checked * 0.192 +
-      (type === 'n' ? path.arch * 0.385 : 0)
-    this.head.rotation.y = Math.sin(seconds * 1.45 + phase) * 0.103 - 0.126 * attack
-    const sweep = { p: 1.33, n: 0, r: 1.77, b: 0.837, q: 1.323, k: 0.645 }[type]
-    this.arm.rotation.x = idle * 0.055 + attack * sweep - crouch * 0.412 + march * 0.21
-    this.arm.rotation.z = -0.205 * path.arch - attack * 0.445
-    this.boots.children.forEach((boot, i) => {
-      const step = march * (i ? 1 : -1)
-      boot.position.y = Math.max(0, step) * 0.063
-      boot.position.z = step * 0.081
-    })
+    this.figure.rotation.set(0, yaw + tracking * 0.25, 0)
+    this.figure.scale.setScalar(size)
+
+    // Shoulder and wrist move independently. A guard can intercept the
+    // incoming blade as the attacker winds up, then buckle on the blow.
+    const contact = path.contact
+    const attacking = moving && !!ply.victim
+    const windup = attacking ? pulse(t, contact - 0.34, contact) : 0
+    const hit = attacking
+      ? smooth(t, contact - 0.128, contact + 0.022) * (1 - smooth(t, contact + 0.048, contact + 0.273))
+      : 0
+    const ready = pulse(t, 0.016, horse ? 0.323 : 0.267)
+    const landing = pulse(t, path.landing - 0.048, path.landing + 0.163)
+    const run = active ? Math.sin(Math.PI * walk) : 0
+    const leap = horse && moving ? path.y / 1.26 : 0
+    const steps = 2 * Math.ceil(distance / (type === 'p' ? 0.858 : 1.06))
+    const cycle = Math.PI * steps * walk
+    const stepping = type === 'p' || type === 'r' || type === 'k'
+    const stride = stepping ? Math.sin(cycle) : 0
+    const lean = { p: 0.14, r: 0.227, b: -0.11, k: 0.063, n: -0.11, q: 0.119 }[type]
+    const load = ready * (horse ? 0.102 : 0.038) + landing * (horse ? 0.09 : 0.035)
+    const lifted = horse ? pulse(t, 0.065, 0.449) : 0
+    const spell = type === 'b' ? pulse(t, 0.016, 0.934) : 0
+    const flourish = type === 'q' ? pulse(t, 0.024, 0.821) : 0
+    const height =
+      0.32 +
+      breath * 0.012 +
+      Math.abs(stride) * 0.047 -
+      load -
+      0.056 * guard -
+      0.047 * dodge -
+      0.099 * bow -
+      0.132 * recoil
+    this.body.position.set(stride * 0.026, height, 0.041 * run - 0.053 * flinch)
+    this.body.rotation.set(
+      run * lean +
+        hit * 0.296 +
+        landing * 0.26 -
+        0.155 * ready -
+        0.36 * lifted -
+        0.133 * windup -
+        0.133 * checked +
+        bow * 0.533 -
+        flinch * 0.69 -
+        recoil * 1.25,
+      0.118 * stride - 0.41 * flourish + 0.403 * windup - 0.539 * hit + 0.24 * guard + 0.036 * fidget,
+      0.074 * stride + spell * 0.141 - 0.093 * hit + 0.058 * curious - 0.113 * dodge + 0.382 * recoil,
+    )
+    this.head.rotation.set(
+      (horse ? 0.113 : -0.035) * breath +
+        0.05 * fidget +
+        0.28 * (1 - wake) +
+        0.23 * bow +
+        0.152 * ready +
+        0.143 * landing +
+        0.344 * leap -
+        0.215 * guard -
+        0.209 * checked -
+        0.106 * salute -
+        0.317 * dodge -
+        0.293 * recoil,
+      tracking * 0.73 + curious * 0.21 + 0.066 * fidget - 0.291 * windup + 0.313 * hit + 0.275 * flourish,
+      -curious * 0.092 + 0.132 * guard + 0.083 * bow - recoil * 0.364,
+    )
+    this.eyes.scale.y = Math.max(
+      0.001,
+      blink * wake * (1 + 0.393 * guard + 0.328 * checked - 0.801 * bow) * (1 - smooth(fall, 0.01, 0.29)),
+    )
+    this.cape.rotation.set(
+      0.084 + 0.042 * breath + 0.531 * run + 0.178 * landing + 0.24 * hit + 0.163 * spell,
+      0.117 * fidget + 0.29 * stride,
+      0.09 * breath + 0.27 * flourish,
+    )
+    const sweep = { p: 1.18, r: 1.751, n: 0, k: 0.813, q: 1.557, b: 0.88 }[type]
+    const raise =
+      0.87 * windup + 0.352 * guard + 0.184 * alert * nearby + 0.822 * order + 0.466 * spell + 0.417 * salute
+    const pitch = -raise - 0.192 * run + 0.216 * stride - 0.056 * breath - 0.364 * hit + 0.51 * bow
+    this.right.rotation.set(
+      pitch,
+      0.071 * fidget + 0.51 * windup - 0.579 * hit,
+      0.093 + 0.228 * windup + 0.136 * spell + 0.54 * recoil + 0.16 * salute,
+    )
+    this.left.rotation.set(
+      -0.071 -
+        0.961 * guard -
+        0.432 * alert * nearby -
+        0.517 * checked -
+        0.722 * dodge -
+        0.371 * hit -
+        0.244 * run -
+        0.25 * stride +
+        0.057 * breath -
+        0.544 * order,
+      0.49 * guard + 0.247 * hit,
+      -0.106 - 0.791 * spell - 0.452 * flourish - 0.53 * recoil - 0.18 * guard,
+    )
+    this.sword.rotation.set(
+      -pitch +
+        hit * sweep -
+        0.859 * windup -
+        0.349 * ready +
+        0.389 * order +
+        0.581 * spell +
+        0.158 * stride +
+        0.512 * guard +
+        0.884 * bow +
+        0.054 * breath,
+      0.15 * stride - 0.284 * hit,
+      0.067 - 0.38 * flourish - 0.413 * windup + 0.296 * hit + 0.207 * guard + 0.073 * fidget,
+    )
+
+    for (let i = 0; i < this.legs.children.length; i++) {
+      const foot = this.legs.children[i]
+      const side = i % 2 ? 1 : -1
+      if (horse) {
+        const fore = i < 2
+        const paw = pulse((seconds + seed) % 6.15, 0.177, 0.734) * (i === 1 ? 1 : 0)
+        const lift = fore ? lifted + 0.275 * leap : leap
+        foot.position.set(
+          side * 0.132,
+          0.386 + 0.097 * lift - load * 0.36 + 0.056 * paw,
+          fore ? 0.166 : -0.304,
+        )
+        foot.rotation.x =
+          (fore ? -1 : 1) * lift * (0.778 + 0.232 * side) - 0.429 * paw + 0.26 * landing + recoil
+      } else {
+        const plant = Math.sin(cycle) * side
+        const step = stepping ? Math.max(0, plant) : 0
+        const stretch = smooth(walk, 0, 0.043) * (1 - smooth(walk, 0.96, 1))
+        const motion = stepping ? Math.cos(cycle) * side * stretch : 0
+        foot.position.set(
+          side * (type === 'r' ? 0.143 : 0.099),
+          0.31 + 0.062 * step,
+          side * 0.026 + 0.083 * motion,
+        )
+        foot.rotation.x = motion * 0.344 + step * 0.15 + 0.11 * guard * side + recoil * 0.526
+      }
+    }
+    // After the shield gives way, the helmet and weapon tumble at different
+    // speeds. Animate from the rig's bind pose every time so scrubbing works.
+    const [neck, , shoulder, width, hand, grip] = anatomy[type]
+    const scatter = Math.sin(fall * pi)
+    this.head.position.set(0.114 * recoil, neck - 0.32 + 0.25 * scatter, (horse ? 0.02 : 0) - 0.248 * scatter)
+    this.sword.position.set(
+      grip - width + 0.274 * scatter,
+      hand - shoulder + 0.22 * scatter,
+      0.18 + 0.28 * scatter,
+    )
+    this.sword.rotation.z += fall * 5.9
   }
 }

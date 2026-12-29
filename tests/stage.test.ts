@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { sample } from '../src/game/sample'
 import { readGame } from '../src/game/timeline'
-import { travel } from '../src/stage/miniature'
+import { travel } from '../src/stage/action'
 import { direct } from '../src/stage/camera'
 
 test('cinematic shots keep moving characters in frame in both orientations', () => {
