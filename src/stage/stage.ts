@@ -116,7 +116,7 @@ export class Stage {
     }
     this.table.orient(flipped)
     this.effects.update(ply, progress, intro)
-    direct(this.camera, this.width, this.height, view, ply, progress, flipped)
+    direct(this.camera, this.width, this.height, view, game, time, flipped)
     this.renderer.render(this.scene, this.camera)
   }
 
