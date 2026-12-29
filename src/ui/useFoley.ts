@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Ply } from '../game/timeline'
+import { contactTime, type Ply } from '../game/timeline'
 
 // A short filtered noise burst for the impact of armor on stone.
 function impact(ctx: AudioContext, heavy: boolean) {
@@ -28,7 +28,7 @@ export function useFoley(ply: Ply, progress: number, playing: boolean) {
   useEffect(()=>{
     const last = previous.current
     previous.current = { ply,progress }
-    const at = ply.move.promotion ? .58 : .67
+    const at = contactTime(ply)
     if (!on || !playing || !audio.current || last.ply!==ply) return
     if (last.progress<at && progress>=at)
       impact(audio.current,!!ply.victim || ply.actor.type==='r')

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import type { Ply } from '../game/timeline'
+import { contactTime, type Ply } from '../game/timeline'
 import { coordinates } from './board'
 import { smooth } from './miniature'
 
@@ -39,14 +39,14 @@ export class Effects {
     this.origin.position.set(a.x,.005,a.z)
     this.destination.position.set(b.x,.005,b.z)
     this.ring.position.set(b.x,.015,b.z)
-    const at = ply.move.promotion ? .731 : .665
+    const at = ply.move.promotion && t>.603 ? .731 : contactTime(ply)
     const flaring = smooth(t,at-.08,at+.019)*(1-smooth(t,at+.02,at+.207))
     this.light.position.set(b.x,.791,b.z)
     this.light.intensity = 1.5+flaring*3.2
     this.ring.scale.setScalar(1+flaring*.182)
     const center = ply.victim && !ply.move.promotion ? coordinates(ply.victim.square) : b
     const explosion = ply.victim || ply.move.promotion
-    const u = (t-(explosion ? at-.128 : at))/ .308
+    const u = (t-at)/.264
     this.sparks.visible = u>=0 && u<1
     if (!this.sparks.visible) return
     const matrix = new T.Matrix4()

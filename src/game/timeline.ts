@@ -139,6 +139,11 @@ export function readGame(pgn: string): Game {
   }
 }
 
+export function contactTime(ply: Ply) {
+  if (ply.victim) return ply.move.promotion ? .387 : .49
+  return ply.move.promotion ? .58 : .67
+}
+
 export function frameAt(game: Game, time: number) {
   const index = game.plies.findIndex(ply => time <= ply.end)
   const ply = game.plies[index < 0 ? game.plies.length - 1 : index]

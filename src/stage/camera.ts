@@ -53,8 +53,8 @@ export function direct(
       const {x,z} = coordinates(second)
       focus.lerp(new T.Vector3(x,.53,z), .47*smooth(t,.18,.58))
     }
-    const tilt = (ply.index%2 ? -.08 : .08)*weight
-    const zoom = check || ply.rook ? .80 : close ? .615 : .756
+    const tilt = (ply.victim ? (path.dx*path.dz>=0 ? -.294 : .185) : ply.index%2 ? -.08 : .08)*weight
+    const zoom = check || ply.rook ? .80 : ply.victim ? .518 : close ? .589 : .756
     camera.position.setFromSphericalCoords(distance*T.MathUtils.lerp(1,zoom,weight),
       Math.PI/2-pitch-weight*.134,turn+tilt)
     focus.multiplyScalar(weight)

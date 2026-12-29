@@ -1,6 +1,6 @@
 import * as T from 'three'
 import type { Color, PieceSymbol } from 'chess.js'
-import type { Actor, Ply } from '../game/timeline'
+import { contactTime, type Actor, type Ply } from '../game/timeline'
 import { coordinates } from './board'
 import { sculpt, type Cast } from './cast'
 
@@ -14,15 +14,21 @@ export function travel(ply: Ply, progress: number) {
   const start = coordinates(move.from), end = coordinates(move.to)
   const impact = move.promotion ? .58 : .67
   const u = smooth(progress,.18,impact)
-  const stride = actor.type === 'r' ? u*u : actor.type === 'q' ? Math.sin(u*pi/2) : u
+  let stride = actor.type === 'r' ? u*u : actor.type === 'q' ? Math.sin(u*pi/2) : u
   const dx = end.x - start.x, dz = end.z - start.z
   const d = Math.hypot(dx,dz)
   const arch = Math.sin(pi*u)
   const curve = actor.type === 'q' || actor.type === 'n' ? .145*arch : 0
-  const stop = victim && actor.type !== 'n' && !move.isEnPassant() ? .37*pulse(progress,.39,.75) : 0
+  if (victim && actor.type !== 'n' && !move.isEnPassant()) {
+    const contact = contactTime(ply)
+    const reach = .793/d
+    const approach = smooth(progress,.136,contact)
+    const advance = smooth(progress,contact+.042,impact+.058)
+    stride = (actor.type==='r' ? approach*approach : approach)*(1-reach) + advance*reach
+  }
   return {
-    x: start.x + dx*(stride-stop/d) + dz/d*curve,
-    z: start.z + dz*(stride-stop/d) - dx/d*curve,
+    x: start.x + dx*stride + dz/d*curve,
+    z: start.z + dz*stride - dx/d*curve + (ply.rook ? .228*pulse(progress,.25,.86)*Math.sign(-start.z) : 0),
     y: actor.type === 'n' ? 1.15*arch : actor.type === 'b' ? .24*arch : .045*arch,
     dx, dz, u, impact, arch,
   }
@@ -104,7 +110,8 @@ export class Miniature {
     const t = isMover || castling ? progress : 0
     const {move} = ply
     const path = travel(ply,t)
-    const vanish = taken ? smooth(progress,path.impact-.135,path.impact+.053) : 0
+    const contact = contactTime(ply)
+    const vanish = taken ? smooth(progress,contact,contact+.146) : 0
     this.root.visible = vanish < 1
     if (!this.root.visible) return
     const upgrade = isMover && move.promotion && t >= .73
@@ -129,17 +136,25 @@ export class Miniature {
     this.shadow.scale.setScalar((type==='p' ? .97 : 1.1)*(1-vanish))
     this.shadow.material.opacity = (.78-y*.39)*(1-vanish)
     const phase = actor.id.charCodeAt(0)*2.57+Number(actor.id[1])
-    const idle = Math.sin(seconds*2.2+phase)
+    const rhythm = { p:2.49, n:1.58, r:1.24, b:1.8, q:2.01, k:1.54 }[type]
+    const idle = Math.sin(seconds*rhythm+phase)
     const boost = move.promotion && isMover ? 1-pulse(t,.63,.83)*.99 : 1
     const crouch = pulse(t,.02,.29)
     const rebound = pulse(t,path.impact-.062,path.impact+.135)
-    const impact = pulse(t,path.impact-.205,path.impact+.066)
+    const impact = pulse(t,contact-.112,contact+.112)
     const attack = ply.victim ? impact : 0
     const checked = actor.type==='k' && /[+#]$/.test(move.san) && actor.color!==move.color && active
       ? pulse(progress,.593,1) : 0
     const scale = (1-vanish) * boost
     this.figure.scale.set(scale,scale*(1-.08*crouch-.1*rebound),scale)
-    this.figure.position.y = y+vanish*.64
+    this.figure.position.y = y+vanish*(type==='b' || type==='q' ? 1.17 : .544)
+    if (taken) {
+      const d = Math.hypot(path.dx,path.dz)
+      this.figure.position.x = vanish*.28*path.dx/d
+      this.figure.position.z = vanish*.28*path.dz/d
+    } else {
+      this.figure.position.x = this.figure.position.z = 0
+    }
     const facing = castling && ply.rook ? Math.atan2(-path.dx,0) : Math.atan2(path.dx,path.dz)
     // Use fixed endpoints, so a knight crossing the middle files can change
     // its resting direction without a visible snap during the jump.
@@ -161,9 +176,11 @@ export class Miniature {
       type==='q' ? path.arch*1.51 : march*.092,
       .078*march+(type==='b' ? path.arch*.161 : 0),
     )
-    this.head.rotation.x = -.026*idle + .087*rebound - checked*.192 + (type==='n' ? path.arch*.385 : 0)
+    this.head.rotation.x = (type==='n' ? .092 : -.029)*idle + .087*rebound
+      - checked*.192 + (type==='n' ? path.arch*.385 : 0)
     this.head.rotation.y = Math.sin(seconds*1.45+phase)*.103 - .126*attack
-    this.arm.rotation.x = idle*.055 + attack*1.42 - crouch*.412 + march*.21
+    const sweep = {p:1.33,n:0,r:1.77,b:.837,q:1.323,k:.645}[type]
+    this.arm.rotation.x = idle*.055 + attack*sweep - crouch*.412 + march*.21
     this.arm.rotation.z = -.205*path.arch-attack*.445
     this.boots.children.forEach((boot,i) => {
       const step = march*(i ? 1 : -1)
