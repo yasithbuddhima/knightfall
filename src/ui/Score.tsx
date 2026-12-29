@@ -172,12 +172,24 @@ export const Score = memo(function Score({ game, index, settledIndex, seek }: Sc
                     key={side}
                     ref={selected ? active : undefined}
                     className={'notation side-' + side}
-                    aria-label={row.number + '. ' + (side === 'w' ? 'White' : 'Black') + ' ' + ply.move.san}
+                    aria-label={
+                      row.number +
+                      '. ' +
+                      (side === 'w' ? 'White' : 'Black') +
+                      ' ' +
+                      ply.move.san +
+                      (ply.brilliant ? ' brilliant' : '')
+                    }
                     aria-current={selected ? 'step' : undefined}
                     onClick={() => seek(ply.end)}
                   >
                     <Piece type={ply.move.piece} />
                     {ply.move.san}
+                    {ply.brilliant && (
+                      <span className="brilliant-tag" title="Brilliant move marked in the PGN">
+                        !!
+                      </span>
+                    )}
                   </button>
                 )
               })}

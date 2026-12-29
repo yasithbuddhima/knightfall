@@ -79,3 +79,21 @@ test('every step and impact stays on the clock when the film speed changes', () 
     assert.ok(steps.every((t, i) => t > ply.start && t < ply.end && (i === 0 || t > steps[i - 1])))
   }
 })
+
+test('brilliant markings use only mainline annotations and keep the original score', () => {
+  const game = readGame(
+    '[Event "e4!! $3"]\n\n1.e4! {d4!! $3} (1. d4!! d5 (1... Nf6 $3)) e5 $3 2. Nf3!! Nc6 $30 3. Bb5!? a6 *',
+  )
+  assert.deepEqual(
+    game.plies.filter((p) => p.brilliant).map((p) => p.move.san),
+    ['e5', 'Nf3'],
+  )
+  assert.deepEqual(
+    standard.plies.filter((p) => p.brilliant).map((p) => p.move.san),
+    ['Qf6+'],
+  )
+  assert.equal(
+    readGame(sample.replace('!!', '')).plies.some((p) => p.brilliant),
+    false,
+  )
+})

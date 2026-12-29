@@ -1,3 +1,4 @@
+import { brilliantMoves } from './brilliance'
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js'
 
 export type Actor = { id: Square; square: Square; color: Color; type: PieceSymbol }
@@ -13,6 +14,7 @@ export type Ply = {
   rook?: { actor: Actor; to: Square }
   start: number
   end: number
+  brilliant: boolean
   sacrifice: boolean
   hold: number
   clocks: Partial<Record<Color, string>>
@@ -133,6 +135,7 @@ export function readGame(pgn: string): Game {
   }
   const moves = chess.history({ verbose: true })
   if (!moves.length) throw new Error('No moves found. Include the moves after the game details.')
+  const brilliant = brilliantMoves(pgn,moves.length)
   const headers = chess.getHeaders()
   const comments = new Map(chess.getComments().map(({ fen, comment }) => [fen, comment]))
   const clocks: Ply['clocks'] = {}
@@ -171,6 +174,7 @@ export function readGame(pgn: string): Game {
       ...plan,
       start,
       end: time,
+      brilliant: brilliant.has(index),
       sacrifice,
       hold,
       clocks: { ...clocks },

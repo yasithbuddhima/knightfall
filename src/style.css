@@ -1226,3 +1226,16 @@ a.action {
   line-height: 1.5;
   margin: 0 0 16px;
 }
+.brilliant-tag {
+  background: #11423e;
+  color: #68ffe1;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 800;
+}
+.move-cue.brilliant {
+  background: #073432ed;
+  border-color: #68ffe187;
+  color: #68ffe1;
+}

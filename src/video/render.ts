@@ -33,17 +33,18 @@ function captions(ctx: CanvasRenderingContext2D, shot: Shot, line?: string) {
     ctx.fillText(game.ending, w / 2, 398)
   } else {
     const move = ply.number + (ply.actor.color === 'w' ? '. ' : '... ') + ply.move.san
-    const label = intro ? game.white + ' vs ' + game.black : move
+    const brilliant = !intro && ply.brilliant
+    const label = intro ? game.white + ' vs ' + game.black : move + (brilliant ? '  !! Brilliant' : '')
     ctx.font = '600 20px "Inter Variable", sans-serif'
     const box = Math.min(600, ctx.measureText(label).width + 34)
-    ctx.fillStyle = '#0d0f1ce0'
+    ctx.fillStyle = brilliant ? '#073432f5' : '#0d0f1ce0'
     ctx.beginPath()
     // Player names can be much longer than SAN. Give them their own line
     // even when a wide font is substituted on the viewer's device.
-    const top = intro ? 24 : 648
+    const top = intro || (brilliant && line) ? 24 : 648
     ctx.roundRect(24, top, box, 48, 11)
     ctx.fill()
-    ctx.fillStyle = '#fff'
+    ctx.fillStyle = brilliant ? '#68ffe1' : '#fff'
     ctx.fillText(label, 41, top + 25, box - 34)
   }
   if (line) {

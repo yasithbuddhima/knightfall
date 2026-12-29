@@ -82,16 +82,22 @@ export class Effects {
     const flare = !!ply.move.promotion && scene.acting > 0.607
     const age = flare ? (scene.acting - 0.731) * (ply.end - ply.start - ply.hold) : sinceImpact
     const hot = smooth(age, -0.165, 0.049) * (1 - smooth(age, 0.06, 0.372))
-    this.origin.visible = this.destination.visible = !intro && !cinematic
+    const brilliant = ply.brilliant && !intro
+    this.origin.material.color.set(brilliant ? 0x15ceb0 : 0x9461ff)
+    this.destination.material.color.copy(this.origin.material.color)
+    this.origin.visible = !intro && !cinematic
+    this.destination.visible = this.origin.visible || brilliant
     this.origin.position.set(a.x, 0.005, a.z)
     this.destination.position.set(b.x, 0.005, b.z)
     this.ring.visible = !intro
-    this.ring.material.color.set(!cinematic ? 0xfff7d4 : bright ? 0xffdc86 : 0xd2b0ff)
+    this.ring.material.color.set(brilliant ? 0x75ffe0 : !cinematic ? 0xfff7d4 : bright ? 0xffdc86 : 0xd2b0ff)
     this.ring.material.opacity = cinematic ? 0.55 * pulse(progress, 0, 1) + hot * 0.21 : 1
     this.ring.position.set(cinematic ? path.x : b.x, 0.015, cinematic ? path.z : b.z)
-    this.ring.scale.setScalar(1 + (strike ? 0.535 : 0.16) * hot)
+    this.ring.scale.setScalar(1 + (brilliant ? 0.92 : strike ? 0.535 : 0.16) * hot)
     this.light.position.set(path.x, 0.742 + path.y, path.z)
-    this.light.color.set(hot > 0.212 && strike ? 0xffb34b : bright ? 0xffdb8c : 0xb588ff)
+    this.light.color.set(
+      brilliant ? 0x57ffdb : hot > 0.212 && strike ? 0xffb34b : bright ? 0xffdb8c : 0xb588ff,
+    )
     this.light.intensity = intro
       ? 0
       : cinematic
@@ -118,18 +124,22 @@ export class Effects {
       this.dust.instanceMatrix.needsUpdate = true
     }
 
-    this.magic.visible = (magic || flare) && !intro && progress < 1
+    this.magic.visible = (magic || flare || brilliant) && !intro && progress < 1
     if (this.magic.visible) {
-      this.magic.material.color.set(bright ? 0x82e2ff : 0xf0a8ff)
+      this.magic.material.color.set(brilliant ? 0x68ffe1 : bright ? 0x82e2ff : 0xf0a8ff)
       for (let i = 0; i < this.magic.count; i++) {
         const cycle = (seconds * 0.834 + noise(i + 31)) % 1
         const turn = cycle * tau + i * 2.4
-        const dist = (flare ? 0.35 : 0.264) + 0.161 * cycle
+        const dist = (brilliant ? 0.46 : flare ? 0.35 : 0.264) + 0.161 * cycle
         const s =
-          (flare ? 0.042 * pulse(scene.acting, 0.593, 1) : 0.021 * path.arch) * Math.sin(cycle * Math.PI)
+          (brilliant
+            ? 0.04 * pulse(progress, 0, 1)
+            : flare
+              ? 0.042 * pulse(scene.acting, 0.593, 1)
+              : 0.021 * path.arch) * Math.sin(cycle * Math.PI)
         shard.position.set(
           path.x + Math.sin(turn) * dist,
-          (flare ? 1.86 : 0.857) * cycle,
+          (flare || brilliant ? 1.86 : 0.857) * cycle,
           path.z + Math.cos(turn) * dist,
         )
         shard.scale.set(s, s * 2.6, s)

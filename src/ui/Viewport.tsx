@@ -87,10 +87,11 @@ export function Viewport(shot: Preview) {
         </div>
       ) : (
         !intro && (
-          <div className="move-cue glass">
+          <div className={'move-cue glass' + (ply.brilliant ? ' brilliant' : '')}>
             <Piece type={move.piece} size={22} />
             {number}
             {move.color === 'w' ? '.' : '...'} {move.san}
+            {ply.brilliant && <strong>!! Brilliant</strong>}
           </div>
         )
       )}
