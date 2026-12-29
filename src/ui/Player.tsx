@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import {
+  BookOpenText,
   Clapperboard,
   Maximize,
   Minimize,
@@ -19,7 +20,7 @@ import { Select } from './Select'
 import { Viewport } from './Viewport'
 import { useFoley } from './useFoley'
 import { timestamp, type Replay } from './useReplay'
-import { frameAt } from '../game/timeline'
+import { lineAt } from '../game/story'
 import type { Shot } from '../stage/stage'
 import type { View } from '../stage/camera'
 
@@ -28,12 +29,17 @@ type Props = Shot & {
   setView: (v: View) => void
   flip: () => void
   blocked: boolean
+  story: boolean
+  toggleStory: () => void
 }
 
-export function Player({ replay, game, view, flipped, setView, flip, blocked }: Props) {
-  const { time, playing, seek, step, toggle, rate, setRate } = replay
-  const { ply, progress } = frameAt(game, time)
-  const audio = useFoley(ply, progress, playing)
+export function Player({ replay, game, view, flipped, setView, flip, blocked, story, toggleStory }: Props) {
+  const { time, playing, seek, step, rate, setRate } = replay
+  const audio = useFoley(game, time, rate, playing, story)
+  function toggle() {
+    if (!playing && audio.on) audio.unlock()
+    replay.toggle()
+  }
   const [expanded, setExpanded] = useState(false)
   const player = useRef<HTMLDivElement>(null)
 
@@ -63,6 +69,7 @@ export function Player({ replay, game, view, flipped, setView, flip, blocked }: 
       else if (key === 'end') seek(game.duration)
       else if (key === 'f') fullscreen()
       else if (key === 'm') audio.toggle()
+      else if (key === 's' && view === 'cinematic') toggleStory()
       else if (key === 'escape' && expanded) setExpanded(false)
       else return
       e.preventDefault()
@@ -78,7 +85,14 @@ export function Player({ replay, game, view, flipped, setView, flip, blocked }: 
       aria-label="Replay player"
     >
       <div className="viewport">
-        <Viewport playing={playing} game={game} view={view} time={time} flipped={flipped} />
+        <Viewport
+          line={lineAt(audio.beats, time)}
+          playing={playing}
+          game={game}
+          view={view}
+          time={time}
+          flipped={flipped}
+        />
         <div className="camera-menu glass">
           <Select<View>
             label="Camera"
@@ -91,6 +105,18 @@ export function Player({ replay, game, view, flipped, setView, flip, blocked }: 
             onSelect={setView}
           />
         </div>
+        {view === 'cinematic' && (
+          <button
+            type="button"
+            className="story-switch glass"
+            aria-label="Story"
+            aria-pressed={story}
+            title="Story captions and narration (S)"
+            onClick={toggleStory}
+          >
+            <BookOpenText size={17} /> Story
+          </button>
+        )}
         <button
           className="flip glass icon-button"
           onClick={flip}
@@ -119,7 +145,8 @@ export function Player({ replay, game, view, flipped, setView, flip, blocked }: 
             <button
               className="icon-button"
               aria-label={audio.on ? 'Mute' : 'Unmute'}
-              title="Sound (M)"
+              disabled={audio.unavailable}
+              title={audio.unavailable ? 'Sound unavailable' : 'Sound (M)'}
               onClick={audio.toggle}
             >
               {audio.on ? <Volume2 /> : <VolumeX />}

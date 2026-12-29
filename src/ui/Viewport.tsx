@@ -4,7 +4,7 @@ import { Stage, loadSky, type Shot } from '../stage/stage'
 import { frameAt } from '../game/timeline'
 import { Piece } from './Piece'
 
-type Preview = Shot & { playing: boolean }
+type Preview = Shot & { playing: boolean; line?: string }
 
 function draw(stage: Stage, shot: Preview) {
   const { clientWidth: w, clientHeight: h } = stage.canvas
@@ -70,6 +70,11 @@ export function Viewport(shot: Preview) {
       {status === 'failed' && (
         <div className="scene-notice" role="alert">
           Unable to load the 3D scene. Reload to try again.
+        </div>
+      )}
+      {shot.line && (
+        <div className="narration">
+          <span>{shot.line}</span>
         </div>
       )}
       {outro ? (

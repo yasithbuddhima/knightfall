@@ -4,9 +4,10 @@ import type { Shot } from '../stage/stage'
 import { timestamp } from './useReplay'
 import { Modal } from './Modal'
 
-type Props = Omit<Shot, 'time'> & { rate: number; close: () => void }
+type Props = Omit<Shot, 'time'> & { rate: number; story: boolean; close: () => void }
 
-export function ExportVideo({ game, view, flipped, rate, close }: Props) {
+export function ExportVideo({ game, view, flipped, rate, close, story }: Props) {
+  const [sound, setSound] = useState(true)
   const [height, setHeight] = useState(720)
   const [speed, setSpeed] = useState(rate)
   const [url, setUrl] = useState('')
@@ -31,7 +32,7 @@ export function ExportVideo({ game, view, flipped, rate, close }: Props) {
     const signal = controller.signal
     try {
       const { encodeFilm } = await import('../video/render')
-      const blob = await encodeFilm({ game, view, flipped, height, speed }, signal, setProgress)
+      const blob = await encodeFilm({ game, view, flipped, height, speed, story, sound }, signal, setProgress)
       if (!signal.aborted) setUrl(URL.createObjectURL(blob))
     } catch (e) {
       if (!signal.aborted) {
@@ -94,10 +95,16 @@ export function ExportVideo({ game, view, flipped, rate, close }: Props) {
               </select>
             </label>
           </div>
-          <p className="hint">MP4 · 24 fps · {timestamp(game.duration / speed)} · No audio</p>
-          {error && (
-            <p role="alert">Couldn’t finish this video. Try a lower resolution or reload and try again.</p>
-          )}
+          <label className="include-sound">
+            <input type="checkbox" checked={sound} onChange={(e) => setSound(e.currentTarget.checked)} />
+            {story ? 'Include narration and sound effects' : 'Include sound effects'}
+          </label>
+          <p className="hint">
+            MP4 · 24 fps · {timestamp(game.duration / speed)}
+            {story ? ' · Story captions' : ''}
+            {!sound ? ' · Silent' : ''}
+          </p>
+          {error && <p role="alert">Couldn’t finish this video. Try a lower resolution or turn off sound.</p>}
           <footer>
             <button onClick={close} className="link">
               Cancel

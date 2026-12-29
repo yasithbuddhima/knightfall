@@ -1,11 +1,13 @@
 import { createH264MP4WorkerEncoder } from 'h264-mp4-encoder'
+import { loadSounds, scoreFor } from '../audio/score'
+import { lineAt } from '../game/story'
 import { frameAt } from '../game/timeline'
 import { loadSky, Stage, type Shot } from '../stage/stage'
 
-export type Film = Omit<Shot, 'time'> & { height: number; speed: number }
+export type Film = Omit<Shot, 'time'> & { height: number; speed: number; story: boolean; sound: boolean }
 const fps = 24
 
-function captions(ctx: CanvasRenderingContext2D, shot: Shot) {
+function captions(ctx: CanvasRenderingContext2D, shot: Shot, line?: string) {
   const { width, height } = ctx.canvas
   const { game, time } = shot
   const { ply, intro, outro } = frameAt(game, time)
@@ -13,6 +15,13 @@ function captions(ctx: CanvasRenderingContext2D, shot: Shot) {
   ctx.scale(height / 720, height / 720)
   const w = (width * 720) / height
   ctx.textBaseline = 'middle'
+  if (line) {
+    const glow = ctx.createLinearGradient(0, 592, 0, 720)
+    glow.addColorStop(0, '#05031100')
+    glow.addColorStop(1, '#050311b3')
+    ctx.fillStyle = glow
+    ctx.fillRect(0, 592, w, 128)
+  }
   if (outro) {
     ctx.fillStyle = '#0b0a18a6'
     ctx.fillRect(0, 0, w, 720)
@@ -34,6 +43,15 @@ function captions(ctx: CanvasRenderingContext2D, shot: Shot) {
     ctx.fillStyle = '#fff'
     ctx.fillText(label, 41, 673, box - 34)
   }
+  if (line) {
+    ctx.fillStyle = '#fff7e5'
+    ctx.textAlign = 'center'
+    ctx.font = 'italic 30px Georgia, serif'
+    ctx.shadowColor = '#000'
+    ctx.shadowOffsetY = 2
+    ctx.shadowBlur = 6
+    ctx.fillText(line, w / 2, 670, w - 390)
+  }
   ctx.restore()
 }
 
@@ -43,7 +61,8 @@ export async function encodeFilm(film: Film, signal: AbortSignal, report: (n: nu
   const { height, speed, game } = film
   const width = Math.round((height * 8) / 9) * 2
   const count = Math.ceil((game.duration * fps) / speed)
-  const sky = await loadSky()
+  const score = scoreFor(game, speed, film.story && film.view === 'cinematic')
+  const [sky, bank] = await Promise.all([loadSky(), film.sound ? loadSounds() : undefined])
   signal.throwIfAborted()
   const canvas = document.createElement('canvas')
   const stage = new Stage(canvas, sky)
@@ -70,7 +89,7 @@ export async function encodeFilm(film: Film, signal: AbortSignal, report: (n: nu
       const shot = { ...film, time: (i * speed) / fps }
       stage.render(shot)
       ctx.drawImage(canvas, 0, 0)
-      captions(ctx, shot)
+      captions(ctx, shot, lineAt(score.beats, shot.time))
       await encoder.addFrame(video)
       if (performance.now() - last > 75) {
         report((i + 1) / count)
@@ -80,7 +99,11 @@ export async function encodeFilm(film: Film, signal: AbortSignal, report: (n: nu
     }
     signal.throwIfAborted()
     const bytes = await encoder.finalize()
-    return new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'video/mp4' })
+    const movie = new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'video/mp4' })
+    if (!bank) return movie
+    report(1)
+    const { addSound } = await import('./sound')
+    return await addSound(movie, bank, score, signal)
   } finally {
     encoder?.delete()
     stage.dispose()

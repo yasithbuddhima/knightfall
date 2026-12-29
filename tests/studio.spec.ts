@@ -9,6 +9,8 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('seek, step, change camera and speed, and finish a replay', async ({ page }) => {
+  await expect(page.locator('canvas')).toHaveAttribute('aria-label', 'Starting chess position')
+  await button(page, '9. White Nf5').click()
   await expect(page.locator('[aria-current="step"]')).toHaveText('Nf5')
   await button(page, 'Previous move').click()
   await expect(page.locator('[aria-current="step"]')).toHaveText('Qg5')
@@ -118,6 +120,6 @@ test('cancels an export, then downloads a valid MP4 from a new replay', async ({
   expect(download.suggestedFilename()).toBe('Red-vs-Blue.mp4')
   const bytes = await readFile(await download.path())
   expect(bytes.toString('ascii', 4, 8)).toBe('ftyp')
-  for (const box of ['moov', 'mdat', 'avc1']) expect(bytes.includes(box)).toBe(true)
+  for (const box of ['moov', 'mdat', 'avc1', 'mp4a']) expect(bytes.includes(box)).toBe(true)
   expect(bytes.length).toBeGreaterThan(30000)
 })

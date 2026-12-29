@@ -1,49 +1,81 @@
-import { useEffect, useRef, useState } from 'react'
-import { contactTime, type Ply } from '../game/timeline'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { loadSounds, mix, scoreFor } from '../audio/score'
+import type { Game } from '../game/timeline'
 
-// A short filtered noise burst for the impact of armor on stone.
-function impact(ctx: AudioContext, heavy: boolean) {
-  const length = heavy ? 0.23 : 0.124
-  const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * length), ctx.sampleRate)
-  const data = buffer.getChannelData(0)
-  for (let i = 0; i < data.length; i++) {
-    const u = i / data.length
-    data[i] = (Math.random() - 0.5) * Math.exp(-u * 8)
-  }
-  const hit = ctx.createBufferSource()
-  hit.buffer = buffer
-  const filter = ctx.createBiquadFilter()
-  filter.type = 'bandpass'
-  filter.frequency.setValueAtTime(heavy ? 3200 : 1850, ctx.currentTime)
-  filter.frequency.exponentialRampToValueAtTime(heavy ? 160 : 350, ctx.currentTime + length * 0.23)
-  hit.connect(filter).connect(ctx.destination)
-  hit.start()
-}
-
-export function useFoley(ply: Ply, progress: number, playing: boolean) {
-  const [on, setOn] = useState(false)
+export function useFoley(game: Game, time: number, rate: number, playing: boolean, story: boolean) {
+  const [on, setOn] = useState(true)
+  const [bank, setBank] = useState<Float32Array>()
+  const [unavailable, setUnavailable] = useState(false)
   const audio = useRef<AudioContext | null>(null)
-  const previous = useRef({ ply, progress })
-  useEffect(
-    () => () => {
-      void audio.current?.close()
-    },
-    [],
-  )
+  const clock = useRef(time / rate)
+  clock.current = time / rate
+  const score = useMemo(() => scoreFor(game, rate, story), [game, rate, story])
   useEffect(() => {
-    const last = previous.current
-    previous.current = { ply, progress }
-    const at = contactTime(ply)
-    if (!on || !playing || !audio.current || last.ply !== ply) return
-    if (last.progress < at && progress >= at) impact(audio.current, !!ply.victim || ply.actor.type === 'r')
-  }, [ply, progress, on, playing])
+    let cancelled = false
+    loadSounds()
+      .then((data) => {
+        if (!cancelled) setBank(data)
+      })
+      .catch(() => {
+        if (!cancelled) setUnavailable(true)
+      })
+    return () => {
+      cancelled = true
+      void audio.current?.close()
+    }
+  }, [])
+
+  // Browsers require the audio context to be resumed by a user gesture.
+  function unlock() {
+    try {
+      const ctx = (audio.current ??= new AudioContext())
+      void ctx.resume().catch(() => setUnavailable(true))
+    } catch {
+      setUnavailable(true)
+    }
+  }
+
+  useEffect(() => {
+    const ctx = audio.current
+    if (!bank || !on || !playing || !ctx) return
+    const nodes = new Set<AudioBufferSourceNode>()
+    let origin = ctx.currentTime - clock.current + 0.032
+    let next = clock.current
+    const clear = () => {
+      nodes.forEach((node) => {
+        node.stop()
+        node.disconnect()
+      })
+      nodes.clear()
+    }
+    function schedule() {
+      const now = ctx!.currentTime
+      if (Math.abs(now - origin - clock.current) > 0.526) {
+        clear()
+        origin = now - clock.current + 0.027
+        next = clock.current
+      }
+      while (next < score.duration && origin + next < now + 0.75) {
+        const node = ctx!.createBufferSource()
+        node.buffer = mix(bank!, score, next, 2)
+        node.connect(ctx!.destination)
+        node.onended = () => nodes.delete(node)
+        nodes.add(node)
+        node.start(origin + next)
+        next += 2
+      }
+    }
+    schedule()
+    const timer = setInterval(schedule, 212)
+    return () => {
+      clearInterval(timer)
+      clear()
+    }
+  }, [bank, on, playing, score])
 
   function toggle() {
-    if (!on) {
-      audio.current ??= new AudioContext()
-      void audio.current.resume()
-    }
+    if (!on) unlock()
     setOn(!on)
   }
-  return { on, toggle }
+  return { on: on && !unavailable, unavailable, toggle, unlock, beats: score.beats }
 }
