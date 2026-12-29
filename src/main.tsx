@@ -4,7 +4,7 @@ import { Download, Keyboard, Upload } from 'lucide-react'
 import '@fontsource-variable/inter'
 import './style.css'
 import { sample } from './game/sample'
-import { readGame, frameAt, type Game } from './game/timeline'
+import { readGame, frameAt, contactTime, type Game } from './game/timeline'
 import { Player } from './ui/Player'
 import { useReplay } from './ui/useReplay'
 import { Score } from './ui/Score'
@@ -21,7 +21,8 @@ function App() {
   const [view,setView] = useState<View>('cinematic')
   const [flipped,setFlipped] = useState(false)
   const [modal,setModal] = useState<'import'|'shortcuts'|'export'|null>(null)
-  const {ply,intro} = frameAt(game,replay.time)
+  const {ply,intro,progress} = frameAt(game,replay.time)
+  const settledIndex = progress >= contactTime(ply) ? ply.index : ply.index-1
   const close = () => setModal(null)
   function load(next: Game) {
     replay.seek(0)
@@ -48,7 +49,7 @@ function App() {
     <main>
       <Player game={game} time={replay.time} replay={replay} view={view} setView={setView}
         flipped={flipped} flip={()=>setFlipped(!flipped)} blocked={!!modal}/>
-      <Score game={game} index={intro?-1:ply.index} seek={replay.seek}/>
+      <Score game={game} index={intro?-1:ply.index} settledIndex={settledIndex} seek={replay.seek}/>
     </main>
     {modal==='shortcuts' && <Modal title="Keyboard shortcuts" close={close}>
       {keys.map(([name,key])=><div className="key-row" key={name}>{name}<kbd>{key}</kbd></div>)}

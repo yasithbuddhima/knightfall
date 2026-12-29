@@ -41,8 +41,8 @@ function Player({ game, color, index }: { game: Game, color: Color, index: numbe
   </div>
 }
 
-type ScoreProps = { game: Game, index: number, seek: (t: number) => void }
-export const Score = memo(function Score({ game, index, seek }: ScoreProps) {
+type ScoreProps = { game: Game, index: number, settledIndex: number, seek: (t: number) => void }
+export const Score = memo(function Score({ game, index, settledIndex, seek }: ScoreProps) {
   const [details, setDetails] = useState(false)
   const rows = useMemo(()=>moveRows(game),[game])
   const list = useRef<HTMLDivElement>(null)
@@ -71,8 +71,8 @@ export const Score = memo(function Score({ game, index, seek }: ScoreProps) {
           : <span>{place}</span>}
       </div>
       <div className="players">
-        <Player game={game} color="w" index={index}/>
-        <Player game={game} color="b" index={index}/>
+        <Player game={game} color="w" index={settledIndex}/>
+        <Player game={game} color="b" index={settledIndex}/>
       </div>
     </section>
     <div className="switches">

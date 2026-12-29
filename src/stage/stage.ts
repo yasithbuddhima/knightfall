@@ -71,7 +71,8 @@ export class Stage {
     // Keep the horizon in the top third with a small amount of overscan.
     const aspect = width/height
     this.sky.repeat.set(Math.min(.999,.51+aspect*.29),Math.min(1,.61+ .62/aspect))
-    this.sky.offset.set((1-this.sky.repeat.x)/2,1-this.sky.repeat.y)
+    const anchor = T.MathUtils.lerp(.81,.5,T.MathUtils.smoothstep(aspect,.9,1.4))
+    this.sky.offset.set((1-this.sky.repeat.x)*anchor,1-this.sky.repeat.y)
   }
 
   render({game,time,view,flipped}: Shot) {

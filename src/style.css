@@ -245,7 +245,6 @@ footer { margin-top: 19px; gap: 12px }
   .player { flex: 1 }
   .captures { display: none }
   .game-card { padding-block: 17px }
-  .roles { flex-wrap: wrap }
 }
 @media (max-width: 630px) {
   :root { --pad: 12px; --top: 62px; --inset: 15px }
@@ -280,6 +279,7 @@ footer { margin-top: 19px; gap: 12px }
   .identity strong { font-size: 13px }
   .identity span { margin-top: 3px; font-size: 11px }
   .clock { display: none }
+  .identity strong { white-space: normal; overflow-wrap: anywhere; line-height: 1.3; max-height: 2.6em }
   .dialog-body { padding: 18px }
 }
 @media (max-width: 370px) {
@@ -287,6 +287,10 @@ footer { margin-top: 19px; gap: 12px }
   .brand img { width: 27px }
   .action { padding-inline: 9px }
   .transport .icon-button:first-child, .transport .icon-button:last-child { display: none }
+  .players { display: grid; gap: 12px }
+  .captures, .clock { display: flex }
+  .identity strong { white-space: nowrap }
+  .portrait { width: 36px; height: 36px }
 }
 
 .source, .search-row, .archive-options { display: flex; gap: 9px }
@@ -314,6 +318,7 @@ footer { margin-top: 19px; gap: 12px }
 .matches svg { color: #b999ff }
 @media(max-width:460px) {
   .archive-options { flex-direction: column }
+  .source button { font-size: 12px; gap: 4px }
   .archive-options select { flex-basis: 40px }
   .search-row input, .archive-options input, .archive-options select, textarea { font-size: 16px }
 }
@@ -333,4 +338,21 @@ footer { margin-top: 19px; gap: 12px }
 .progress-row span { margin-left: auto; font-variant-numeric: tabular-nums }
 progress { width: 100%; accent-color: var(--purple); margin-top: 10px; height: 10px }
 a.action { text-decoration: none }
+
+
+@media (max-width: 460px) {
+  .video-settings { grid-template-columns: 1fr }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  :root { --top: 54px; --pad: 12px; --gap: 12px }
+  main { margin-block: 10px; height: auto }
+  .action { height: 34px }
+  .controls { padding-block: 3px 7px }
+  .play { width: 38px; height: 38px }
+  .controls-row { margin-top: 0 }
+  .theater:not(.expanded), .score { height: max(275px,calc(100dvh - 74px)) }
+  .viewport { aspect-ratio: auto }
+  .game-card { padding-block: 12px }
+  .players { gap: 8px; margin-top: 11px }
+}
 
