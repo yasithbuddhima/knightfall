@@ -25,7 +25,7 @@ Each army has an original silhouette and color scheme. The role should be clear 
 
 ## Directing the match
 
-White POV is the starting view. Choose Black POV to face the other direction. Either seat keeps the board fixed on every turn with both move squares marked. Cinematic enables the moving shots described below. The static GitHub Pages build accepts files or pasted PGN. Brilliant moves marked with `!!` or `$3` get turquoise highlights and an on-screen label in each view and in MP4 exports.
+White POV is the starting view. Choose Black POV to face the other direction. In either seat the camera follows the action without changing its compass direction. It starts wide, pushes in toward the first actor, and anticipates the next reply. During a check the lens follows the threat to the king. The camera pulls back for the final result. Choose Fixed POV to see the whole board throughout. Cinematic enables the moving shots described below. The static GitHub Pages build accepts files or pasted PGN. Brilliant moves marked with `!!` or `$3` get turquoise highlights and an on-screen label in each view and in MP4 exports.
 
 In the sample game, White’s queen moves to f6 with check. She pauses, brings her sword across her chest, and bows. The black knight takes her. The white bishop delivers mate. The camera cuts to the defeated king as the last line lands.
 

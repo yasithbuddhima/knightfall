@@ -32,9 +32,16 @@ The score, stage and MP4 highlight moves annotated with `!!` or `$3`. For exampl
 
 ## Watch and export
 
-Select a move to jump to its final position. Drag the timeline to inspect an animation. Select **White POV** or **Black POV** to keep that player at the bottom through both players’ moves. The arrows flip seats. **Cinematic** uses moving close-ups and **Overview** gives a higher, fixed view. The crosshair next to **Game info** brings the active move back into view.
+Select a move to jump to its final position. Drag the timeline to inspect an animation. The crosshair next to **Game info** brings the active move back into view.
 
-**Story** adds occasional English narration and matching captions to both player views and Cinematic. These lines are fictional. They follow events in the game and say nothing about the historical players’ thoughts. Turn Story off to keep the cameras and effects. **Overview** keeps the board steady and highlights the start and end squares.
+Choose a camera in the upper left. The arrows in the upper right flip seats.
+
+- **White POV** and **Black POV** start wide, zoom in on the moving piece and glide toward the next reply. The camera always looks toward the opponent. A long crossing gets more room and a check draws attention to the threatened king.
+- **Fixed POV** keeps the entire board in view from your current side.
+- **Cinematic** cuts between different angles for close-ups and reactions.
+- **Overview** shows the whole board from higher up.
+
+**Story** adds occasional English narration and matching captions to the moving and fixed player views and Cinematic. These lines are fictional. They follow events in the game and say nothing about the historical players’ thoughts. Turn Story off to keep the cameras and effects. **Overview** keeps the board steady and highlights the start and end squares.
 
 | Shortcut | Action |
 | --- | --- |
