@@ -318,3 +318,19 @@ footer { margin-top: 19px; gap: 12px }
   .search-row input, .archive-options input, .archive-options select, textarea { font-size: 16px }
 }
 
+
+.film-summary, .ready, .progress-row {
+  display: flex; align-items: center; gap: 10px; font-size: 14px; color: #e4e4ed;
+}
+.film-summary { gap: 13px; padding: 16px; border: 1px solid #373846; background: #22232f; border-radius: 10px }
+.film-summary svg, .ready svg { color: #bb9fff }
+.film-summary strong { font-weight: 570; overflow-wrap: anywhere }
+.film-summary span { display: block; color: #abacbc; font-size: 12px; margin-top: 6px }
+.video-settings { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 19px }
+.video-settings label { font-size: 13px; color: #d3d3de }
+.video-settings select { margin-top: 8px; padding: 10px 7px }
+.ready, .progress-row { margin-top: 20px }
+.progress-row span { margin-left: auto; font-variant-numeric: tabular-nums }
+progress { width: 100%; accent-color: var(--purple); margin-top: 10px; height: 10px }
+a.action { text-decoration: none }
+

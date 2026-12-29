@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Keyboard, Upload } from 'lucide-react'
+import { Download, Keyboard, Upload } from 'lucide-react'
 import '@fontsource-variable/inter'
 import './style.css'
 import { sample } from './game/sample'
@@ -9,6 +9,7 @@ import { Player } from './ui/Player'
 import { useReplay } from './ui/useReplay'
 import { Score } from './ui/Score'
 import { Modal } from './ui/Modal'
+import { ExportVideo } from './ui/ExportVideo'
 import { ImportGame } from './ui/ImportGame'
 import type { View } from './stage/camera'
 
@@ -19,7 +20,7 @@ function App() {
   const replay = useReplay(game,game.plies[16]?.end ?? 0)
   const [view,setView] = useState<View>('cinematic')
   const [flipped,setFlipped] = useState(false)
-  const [modal,setModal] = useState<'import'|'shortcuts'|null>(null)
+  const [modal,setModal] = useState<'import'|'shortcuts'|'export'|null>(null)
   const {ply,intro} = frameAt(game,replay.time)
   const close = () => setModal(null)
   function load(next: Game) {
@@ -35,8 +36,11 @@ function App() {
         <div className="actions">
           <button className="icon-button shortcuts" title="Keyboard shortcuts" aria-label="Keyboard shortcuts"
             onClick={()=>{replay.pause();setModal('shortcuts')}}><Keyboard size={21}/></button>
-          <button className="action secondary" onClick={()=>{replay.pause();setModal('import')}}>
+          <button aria-label="Import game" className="action secondary" onClick={()=>{replay.pause();setModal('import')}}>
             <Upload size={17}/>Import<span> game</span>
+          </button>
+          <button aria-label="Export video" className="action primary" onClick={()=>{replay.pause();setModal('export')}}>
+            <Download size={17}/>Export<span> video</span>
           </button>
         </div>
       </div>
@@ -49,6 +53,7 @@ function App() {
     {modal==='shortcuts' && <Modal title="Keyboard shortcuts" close={close}>
       {keys.map(([name,key])=><div className="key-row" key={name}>{name}<kbd>{key}</kbd></div>)}
     </Modal>}
+    {modal==='export' && <ExportVideo game={game} view={view} flipped={flipped} rate={replay.rate} close={close}/>}
     {modal==='import' && <ImportGame load={load} close={close}/>}
   </>
 }
