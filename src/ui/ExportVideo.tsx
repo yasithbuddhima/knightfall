@@ -53,7 +53,8 @@ export function ExportVideo({ game, view, flipped, rate, close, story }: Props) 
             {game.white} vs {game.black}
           </strong>
           <span>
-            Full game · {view === 'overview' ? 'Overview' : 'Cinematic'} · {flipped ? 'Black' : 'White'} side
+            Full game · {view === 'overview' ? 'Overview' : view === 'pov' ? 'Player POV' : 'Cinematic'} ·{' '}
+            {flipped ? 'Black' : 'White'} side
           </span>
         </div>
       </div>

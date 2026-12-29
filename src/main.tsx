@@ -20,14 +20,14 @@ const keys = [
   ['Go to end', 'End'],
   ['Toggle fullscreen', 'F'],
   ['Toggle sound', 'M'],
-  ['Toggle story in Cinematic', 'S'],
+  ['Toggle story in POV or Cinematic', 'S'],
 ]
 
 function App() {
   const [game, setGame] = useState(() => readGame(sample))
   const replay = useReplay(game, 0)
   const [story, setStory] = useState(true)
-  const [view, setView] = useState<View>('cinematic')
+  const [view, setView] = useState<View>('pov')
   const [flipped, setFlipped] = useState(false)
   const [modal, setModal] = useState<'import' | 'shortcuts' | 'export' | null>(null)
   const { ply, intro, progress } = frameAt(game, replay.time)
@@ -94,7 +94,7 @@ function App() {
           flipped={flipped}
           flip={() => setFlipped(!flipped)}
           blocked={!!modal}
-          story={story && view === 'cinematic'}
+          story={story && view !== 'overview'}
           toggleStory={() => setStory(!story)}
         />
         <Score game={game} index={intro ? -1 : ply.index} settledIndex={settledIndex} seek={replay.seek} />
@@ -111,7 +111,7 @@ function App() {
       )}
       {modal === 'export' && (
         <ExportVideo
-          story={story && view === 'cinematic'}
+          story={story && view !== 'overview'}
           game={game}
           view={view}
           flipped={flipped}

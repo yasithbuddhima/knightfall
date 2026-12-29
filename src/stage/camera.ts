@@ -5,7 +5,7 @@ import { clamp, impactDirection, mix, movementTime, smooth, travel } from './act
 import { cutAt, type Cut } from './cuts'
 
 export type Lens = { distance: number; aperture: number; skyX: number; skyY: number; scale: number }
-export type View = 'cinematic' | 'overview'
+export type View = 'pov' | 'cinematic' | 'overview'
 const radians = T.MathUtils.degToRad
 
 /** Project the edges of the plinth and the back ranks, then fit the board
@@ -279,6 +279,16 @@ export function direct(
   time: number,
   flipped: boolean,
 ): Lens {
+  // Keep files upright and the entire board readable from the chosen seat.
+  // The move only changes the lighting and square markers in this view.
+  if (view === 'pov') {
+    camera.position.setFromSphericalCoords(22, radians(41), flipped ? Math.PI : 0)
+    camera.lookAt(0, 0, 0)
+    const box = fit(camera, width, height, false)
+    camera.zoom = box.zoom
+    camera.setViewOffset(width, height, (width * box.x) / 2, (-height * (box.y - 0.065)) / 2, width, height)
+    return { distance: 0, aperture: 0, skyX: 0, skyY: 0, scale: 1 }
+  }
   const cut = cutAt(game, time)
   const wide = view === 'overview'
   if (wide || cut.kind === 'establish') {

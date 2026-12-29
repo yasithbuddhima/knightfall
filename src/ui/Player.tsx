@@ -69,7 +69,7 @@ export function Player({ replay, game, view, flipped, setView, flip, blocked, st
       else if (key === 'end') seek(game.duration)
       else if (key === 'f') fullscreen()
       else if (key === 'm') audio.toggle()
-      else if (key === 's' && view === 'cinematic') toggleStory()
+      else if (key === 's' && view !== 'overview') toggleStory()
       else if (key === 'escape' && expanded) setExpanded(false)
       else return
       e.preventDefault()
@@ -94,18 +94,25 @@ export function Player({ replay, game, view, flipped, setView, flip, blocked, st
           flipped={flipped}
         />
         <div className="camera-menu glass">
-          <Select<View>
+          <Select<'white' | 'black' | 'cinematic' | 'overview'>
             label="Camera"
-            icon={view === 'cinematic' ? <Clapperboard size={17} /> : <Grid2X2 size={16} />}
+            icon={view !== 'overview' ? <Clapperboard size={17} /> : <Grid2X2 size={16} />}
             options={[
+              { value: 'white', label: 'White POV' },
+              { value: 'black', label: 'Black POV' },
               { value: 'cinematic', label: 'Cinematic' },
               { value: 'overview', label: 'Overview' },
             ]}
-            value={view}
-            onSelect={setView}
+            value={view === 'pov' ? (flipped ? 'black' : 'white') : view}
+            onSelect={(choice) => {
+              if (choice === 'white' || choice === 'black') {
+                if ((choice === 'black') !== flipped) flip()
+                setView('pov')
+              } else setView(choice)
+            }}
           />
         </div>
-        {view === 'cinematic' && (
+        {view !== 'overview' && (
           <button
             type="button"
             className="story-switch glass"

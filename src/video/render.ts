@@ -64,7 +64,7 @@ export async function encodeFilm(film: Film, signal: AbortSignal, report: (n: nu
   const { height, speed, game } = film
   const width = Math.round((height * 8) / 9) * 2
   const count = Math.ceil((game.duration * fps) / speed)
-  const score = scoreFor(game, speed, film.story && film.view === 'cinematic')
+  const score = scoreFor(game, speed, film.story && film.view !== 'overview')
   const [sky, bank] = await Promise.all([loadSky(), film.sound ? loadSounds() : undefined])
   signal.throwIfAborted()
   const canvas = document.createElement('canvas')

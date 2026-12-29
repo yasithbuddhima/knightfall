@@ -100,8 +100,8 @@ export class Effects {
 
     const shard = this.fleck
     // Low drifting embers catch the light between the two ranks.
-    this.dust.visible = cinematic
-    if (cinematic) {
+    this.dust.visible = view !== 'overview'
+    if (this.dust.visible) {
       for (let i = 0; i < this.dust.count; i++) {
         const phase = (seconds * (0.103 + noise(i) * 0.14) + noise(i + 12)) % 1
         const s = 0.012 * (0.51 + noise(i + 2)) * Math.sin(phase * Math.PI)

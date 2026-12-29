@@ -159,3 +159,21 @@ test('preview can ease load on sustained slow frames without degrading a pause o
   for (let i = 0; i < 120; i++) frame(16)
   assert.equal(frame(16), 1)
 })
+
+test('player POV keeps the same files and ranks facing the viewer on every turn', () => {
+  const game = readGame(sample)
+  for (const flipped of [false, true]) {
+    const camera = new PerspectiveCamera(35, 1, 0.15, 65)
+    for (const t of [0, ...game.plies.map((p) => p.end), game.duration]) {
+      direct(camera, 375, 336, 'pov', game, t, flipped)
+      camera.updateMatrixWorld()
+      const point = (x: number, z: number) => new Vector3(x, 0, z).project(camera)
+      assert.equal(point(-3.5, 0).x > point(3.5, 0).x, flipped)
+      assert.equal(point(0, 3.5).y > point(0, -3.5).y, flipped)
+      for (const x of [-4, 4])
+        for (const z of [-4, 4]) {
+          assert.ok(Math.abs(point(x, z).x) < 1 && Math.abs(point(x, z).y) < 1)
+        }
+    }
+  }
+})
