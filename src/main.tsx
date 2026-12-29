@@ -1,0 +1,56 @@
+import { useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import { Keyboard, Upload } from 'lucide-react'
+import '@fontsource-variable/inter'
+import './style.css'
+import { sample } from './game/sample'
+import { readGame, frameAt, type Game } from './game/timeline'
+import { Player } from './ui/Player'
+import { useReplay } from './ui/useReplay'
+import { Score } from './ui/Score'
+import { Modal } from './ui/Modal'
+import { PGNForm } from './ui/PGNForm'
+import type { View } from './stage/camera'
+
+const keys = [['Play / pause','Space'],['Previous / next move','←  →'],['Go to start','Home'],['Go to end','End'],['Toggle fullscreen','F'],['Toggle sound','M']]
+
+function App() {
+  const [game,setGame] = useState(()=>readGame(sample))
+  const replay = useReplay(game,game.plies[16]?.end ?? 0)
+  const [view,setView] = useState<View>('cinematic')
+  const [flipped,setFlipped] = useState(false)
+  const [modal,setModal] = useState<'import'|'shortcuts'|null>(null)
+  const {ply,intro} = frameAt(game,replay.time)
+  const close = () => setModal(null)
+  function load(next: Game) {
+    replay.seek(0)
+    setGame(next)
+    close()
+  }
+
+  return <>
+    <header className="topbar">
+      <div className="top-inner">
+        <div className="brand"><img src="/knight.svg" alt=""/>Knightfall</div>
+        <div className="actions">
+          <button className="icon-button shortcuts" title="Keyboard shortcuts" aria-label="Keyboard shortcuts"
+            onClick={()=>{replay.pause();setModal('shortcuts')}}><Keyboard size={21}/></button>
+          <button className="action secondary" onClick={()=>{replay.pause();setModal('import')}}>
+            <Upload size={17}/>Import<span> game</span>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <Player game={game} time={replay.time} replay={replay} view={view} setView={setView}
+        flipped={flipped} flip={()=>setFlipped(!flipped)} blocked={!!modal}/>
+      <Score game={game} index={intro?-1:ply.index} seek={replay.seek}/>
+    </main>
+    {modal==='shortcuts' && <Modal title="Keyboard shortcuts" close={close}>
+      {keys.map(([name,key])=><div className="key-row" key={name}>{name}<kbd>{key}</kbd></div>)}
+    </Modal>}
+    {modal==='import' && <Modal title="Import game" close={close}><PGNForm load={load}/></Modal>}
+  </>
+}
+
+createRoot(document.getElementById('root')!).render(<App/>)

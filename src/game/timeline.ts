@@ -20,6 +20,7 @@ export type Game = {
   white: string
   black: string
   title: string
+  opening: string
   description: string
   rating: Partial<Record<Color, string>>
   plies: Ply[]
@@ -131,6 +132,7 @@ export function readGame(pgn: string): Game {
   const description = [site, dateLabel(headers.Date)].filter(Boolean).join(' · ')
   return {
     white, black, title: value(headers.Event) || 'Imported game',
+    opening: value(headers.Opening),
     description: description || value(headers.Opening) || 'Standard chess',
     rating: { w: value(headers.WhiteElo), b: value(headers.BlackElo) },
     plies, duration: time + OUTRO, ...outcome(chess, headers),
